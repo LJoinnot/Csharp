@@ -673,6 +673,7 @@
       <span>🛡️ MODE EXAMEN SOMMATIF — 1 SEUL ESSAI — DOC MASQUÉE</span>
       <span id="exam-timer">⏱️ 30:00</span>
       <span id="exam-alttab">👁️ Sorties d'onglet : 0</span>
+      <span id="exam-pastes">📋 Collages : 0</span>
     </div>
     <div class="quiz-body" id="quiz-body"></div>
     <div class="quiz-footer" id="quiz-footer">
@@ -3981,11 +3982,22 @@ async function handleAuth() {
       }
       const { fname, lname, cls } = data.student;
       const key = getStorageKey(fname, lname, cls);
-      let loaded = null;
+      let localLoaded = null, cloudLoaded = null;
       try {
         const raw = localStorage.getItem(key);
-        if (raw) loaded = validateAndMigrateSave(JSON.parse(raw));
+        if (raw) localLoaded = validateAndMigrateSave(JSON.parse(raw));
       } catch(e) {}
+      try {
+        if (data.savedState) cloudLoaded = validateAndMigrateSave(JSON.parse(data.savedState));
+      } catch(e) {}
+      let loaded = null;
+      if (localLoaded && cloudLoaded) {
+        const tLoc = Date.parse(localLoaded.updatedAt || 0) || 0;
+        const tCld = Date.parse(cloudLoaded.updatedAt || 0) || 0;
+        loaded = tCld >= tLoc ? cloudLoaded : localLoaded;
+      } else {
+        loaded = cloudLoaded || localLoaded;
+      }
       if (loaded) {
         state = loaded;
         state.fname = fname; state.lname = lname; state.cls = cls;
@@ -4939,6 +4951,7 @@ let activeEvalQuestions = [];
 let examTimerInterval = null;
 let examRemainingSec = 0;
 let examAltTabs = 0;
+let examPastes = 0;
 
 function shuffleList(arr) {
   const a = arr.slice();
@@ -4988,9 +5001,57 @@ function backToEvalHub() {
 
 function openQuizModal() { openEvalHub(); }
 
+function getSectorProgress(chapter) {
+  const cs = getCampState();
+  const list = getMissionsList().filter(m => m.sector === chapter);
+  const done = list.filter(m => !!cs.done[m.id]).length;
+  return { done, total: list.length, complete: list.length > 0 && done >= list.length };
+}
+
 async function startServerSommatif(evalId) {
+  // Mode 0 € (GitHub Pages + Google Sheet Professeur)
+  if (APPS_SCRIPT_URL && state && state.studentCode) {
+    toast("⏳ Vérification de l'ouverture du sommatif...");
+    try {
+      const reqStart = async (sessionCode = "") => {
+        const resp = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'start_sommatif',
+            code: state.studentCode,
+            evalId,
+            sessionCode,
+            userAgent: navigator.userAgent || ''
+          })
+        });
+        return await resp.json();
+      };
+      let data = await reqStart("");
+      if (data && data.status === 'need_session_code') {
+        const entered = prompt(data.message || "Entre le code séance affiché au tableau par le professeur :");
+        if (!entered || !entered.trim()) { toast("🔒 Code séance requis."); return; }
+        toast("⏳ Vérification du code séance...");
+        data = await reqStart(entered.trim().toUpperCase());
+      }
+      if (!data || data.status !== 'ok' || !data.evaluation) {
+        throw new Error((data && data.message) || "Sommatif fermé par le professeur.");
+      }
+      const sheetEval = {
+        ...data.evaluation,
+        viaAppsScript: true,
+        attemptId: data.attemptId || ('gs_' + Date.now()),
+        serverRemainingSec: typeof data.remainingSec === 'number' ? data.remainingSec : null
+      };
+      startEvaluation(evalId, sheetEval);
+      return;
+    } catch (err) {
+      toast('🔒 ' + err.message);
+      return;
+    }
+  }
   if (!isBackendConfigured() || !fbAuth || !fbAuth.currentUser) {
-    toast("🔒 Sommatifs officiels réservés au mode serveur authentifié (hors-ligne interdit).");
+    toast("🔒 Sommatifs réservés au mode classe connecté (Google Sheet ou serveur).");
     return;
   }
   try {
@@ -5020,11 +5081,12 @@ function openEvalHub() {
   stopExamGuards();
   const camp = getCamp(), cs = getCampState(), evals = getEvalList();
   const campLabel = camp === 'imp' ? 'IMPÉRATIF' : 'POO ONLY';
-  const serverOnline = isBackendConfigured() && fbReady && !!(fbAuth && fbAuth.currentUser);
+  const sheetOnline = !!(APPS_SCRIPT_URL && state && state.studentCode);
+  const serverOnline = sheetOnline || (isBackendConfigured() && fbReady && !!(fbAuth && fbAuth.currentUser));
   document.getElementById('quiz-title').textContent = `📝 CENTRE D'ÉVALUATIONS — ${campLabel}`;
   document.getElementById('quiz-sub').textContent = serverOnline
-    ? "Formatifs = entraînement illimité. Sommatifs = ouverts par le professeur côté serveur (1 essai, correction .NET/Roslyn)."
-    : "Mode local hors-ligne : Formatifs disponibles pour t'entraîner. Sommatifs officiels désactivés hors serveur.";
+    ? "Formatifs = débloqués dès que tous les exercices du chapitre sont réussis. Sommatifs = ouverts par le professeur pour toute la classe (1 essai)."
+    : "Mode local hors-ligne : termine les exercices d'un chapitre pour débloquer son formatif.";
   document.getElementById('btn-eval-back').classList.add('hidden');
   document.getElementById('btn-quiz-submit').classList.add('hidden');
   document.getElementById('btn-quiz-diploma').classList.toggle('hidden', !isDiplomaEligible());
@@ -5045,7 +5107,12 @@ function openEvalHub() {
 
     let actionHTML = '';
     if (!isSomm) {
-      actionHTML = `<button class="btn-primary" style="padding:6px;font-size:0.78rem;margin:0;" onclick="startEvaluation('${ev.id}')">${rec.best !== undefined ? '🔄 Refaire le formatif' : '▶ Commencer'}</button>`;
+      const prog = getSectorProgress(ev.chapter);
+      if (!prog.complete) {
+        actionHTML = `<button class="btn-sec" disabled style="width:100%;opacity:0.65;cursor:not-allowed;">🔒 Termine les exercices du Ch.${ev.chapter} (${prog.done}/${prog.total})</button>`;
+      } else {
+        actionHTML = `<button class="btn-primary" style="padding:6px;font-size:0.78rem;margin:0;" onclick="startEvaluation('${ev.id}')">${rec.best !== undefined ? '🔄 Refaire le formatif' : '▶ Commencer'}</button>`;
+      }
     } else if (isOfficialDone) {
       const syncTag = rec.driveSynced ? '☁️ Synchronisé Drive' : '⏳ Enregistré serveur';
       actionHTML = `<div style="font-size:0.72rem;color:#4ade80;">Note officielle : <b>${rec.best}/${ev.maxPts}</b> (${syncTag})<br><span class="c-muted">Réouverture réservée à l'Espace Professeur.</span></div>`;
@@ -5083,15 +5150,20 @@ function openEvalHub() {
 }
 
 function startEvaluation(evalId, serverEval = null) {
-  const ev = getEvalList().find(x => x.id === evalId); if (!ev) return;
+  const ev = serverEval || getEvalList().find(x => x.id === evalId); if (!ev) return;
   const cs = getCampState();
   const rec = (cs.evals && cs.evals[evalId]) || {};
+  if (ev.kind === 'formatif') {
+    const prog = getSectorProgress(ev.chapter);
+    if (!prog.complete) { toast(`🔒 Termine d'abord les ${prog.total} exercices du Chapitre ${ev.chapter} (${prog.done}/${prog.total}).`); return; }
+  }
   if (ev.kind === 'sommatif') {
-    if (rec.locked) { toast("🔒 Ce sommatif a déjà été soumis."); return; }
-    if (!rec.unlocked) { toast("🔒 Entre d'abord le code professeur."); return; }
+    if (!serverEval) { toast("🔒 Ce sommatif doit être ouvert par le professeur."); return; }
+    if (rec.submitted && rec.official) { toast("🔒 Ce sommatif a déjà été soumis."); return; }
   }
   activeEval = ev;
   examAltTabs = 0;
+  examPastes = 0;
 
   // Shuffle QCM questions for sommatifs while keeping code challenges at the end
   const nonCode = ev.questions.filter(q => q.type !== 'code');
@@ -5108,8 +5180,12 @@ function startEvaluation(evalId, serverEval = null) {
   if (ev.kind === 'sommatif') {
     document.getElementById('exam-banner').classList.remove('hidden');
     document.querySelector('.side-column')?.classList.add('hidden');
-    examRemainingSec = (ev.durationMin || 30) * 60;
+    examRemainingSec = (typeof ev.serverRemainingSec === 'number' && ev.serverRemainingSec > 0)
+      ? Math.min(ev.serverRemainingSec, (ev.durationMin || 30) * 60)
+      : (ev.durationMin || 30) * 60;
     document.getElementById('exam-alttab').textContent = `👁️ Sorties d'onglet : 0`;
+    const pasteEl = document.getElementById('exam-pastes');
+    if (pasteEl) pasteEl.textContent = `📋 Collages : 0`;
     const updateClock = () => {
       const m = Math.floor(examRemainingSec / 60), s = examRemainingSec % 60;
       document.getElementById('exam-timer').textContent = `⏱️ ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
@@ -5126,7 +5202,9 @@ function startEvaluation(evalId, serverEval = null) {
 
   document.getElementById('quiz-body').innerHTML = activeEvalQuestions.map((item, idx) => {
     if (item.type === 'mcq') {
-      const opts = item.opts.map((o, oi) => `<label class="quiz-opt"><input type="radio" name="qq_${item.id}" value="${oi}"> ${escapeHTML(o)}</label>`).join('');
+      const indexedOpts = item.opts.map((o, oi) => ({ text: o, origIdx: oi }));
+      const displayOpts = ev.kind === 'sommatif' ? shuffleList(indexedOpts) : indexedOpts;
+      const opts = displayOpts.map(o => `<label class="quiz-opt"><input type="radio" name="qq_${item.id}" value="${o.origIdx}"> ${escapeHTML(o.text)}</label>`).join('');
       return `<div class="quiz-q"><div class="quiz-q-title">${idx + 1}. (${item.pts} pt) ${escapeHTML(item.q)}</div>${opts}<div id="qfb_${item.id}"></div></div>`;
     }
     if (item.type === 'text') {
@@ -5144,10 +5222,18 @@ function startEvaluation(evalId, serverEval = null) {
     </div>`;
   }).join('');
 
-  // Enable Tab indentation inside exam code textareas
+  // Enable Tab indentation & paste detection inside exam code textareas
   for (const cq of codeQs) {
     const ta = document.getElementById('qc_' + cq.id);
     if (!ta) continue;
+    if (ev.kind === 'sommatif') {
+      ta.addEventListener('paste', () => {
+        examPastes++;
+        const pe = document.getElementById('exam-pastes');
+        if (pe) pe.textContent = `📋 Collages : ${examPastes}`;
+        toast(`⚠️ Collage détecté et journalisé (${examPastes})`);
+      });
+    }
     ta.addEventListener('keydown', e => {
       if (e.key === 'Tab') {
         e.preventDefault();
@@ -5187,13 +5273,78 @@ async function testExamCodeQuestion(qId) {
 }
 
 async function submitActiveEval(forcedByTimer = false) {
-  if (!activeEval) return;
+  if (!activeEval || isSubmittingEval) return;
   const ev = activeEval;
   if (ev.kind === 'sommatif' && !forcedByTimer) {
     if (!confirm("Confirmer l'envoi DÉFINITIF de ce Sommatif ? Tu n'as droit qu'à 1 seul essai !")) return;
   }
+  isSubmittingEval = true;
   const btnSub = document.getElementById('btn-quiz-submit');
-  btnSub.disabled = true;
+  if (btnSub) btnSub.disabled = true;
+
+  if (ev.kind === 'sommatif' && ev.viaAppsScript && APPS_SCRIPT_URL && state && state.studentCode) {
+    try {
+      stopExamGuards();
+      document.getElementById('quiz-score-banner').textContent = "⏳ Correction et envoi vers le carnet professeur...";
+      const mcqAnswers = {};
+      let codePts = 0;
+      const codeDetails = [];
+      const codeSubmissions = [];
+      for (const q of ev.questions) {
+        if (q.type === 'mcq') {
+          const sel = document.querySelector(`input[name="qq_${q.id}"]:checked`);
+          if (sel) mcqAnswers[q.id] = parseInt(sel.value, 10);
+        } else if (q.type === 'code') {
+          const ta = document.getElementById(`qc_${q.id}`);
+          const userCode = ta ? ta.value : '';
+          let passed = false;
+          if (userCode.trim()) {
+            const r = await new Promise(resolve => executeCSharpMissionAsync(userCode, { id: ev.id + '_q' + q.id, docId: q.docId || 'imp_ns', tests: q.tests || [] }, resolve));
+            passed = !!(r && r.ok);
+          }
+          if (passed) codePts += (q.pts || 4);
+          codeDetails.push(`Q${q.id}:${passed ? 'OK' : 'KO'}`);
+          codeSubmissions.push({ qId: q.id, passed, code: userCode.slice(0, 12000) });
+        }
+      }
+      const resp = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'submit_sommatif',
+          code: state.studentCode,
+          evalId: ev.id,
+          mcqAnswers,
+          codePts,
+          codeDetails: codeDetails.join(', '),
+          codeSubmissions,
+          altTabs: examAltTabs || 0,
+          pastes: examPastes || 0
+        })
+      });
+      const data = await resp.json();
+      if (!data || data.status !== 'ok') throw new Error((data && data.message) || "Refus Google Sheet");
+      const cs = getCampState();
+      if (!cs.evals) cs.evals = {};
+      cs.evals[ev.id] = { best: data.score, last: data.score, official: true, submitted: true, driveSynced: true, altTabs: examAltTabs || 0 };
+      saveState();
+      sfx(data.score >= (data.maxPts || 20) * 0.6 ? 'win' : 'ok');
+      const htTag = data.horsTemps && data.horsTemps !== 'NON' ? ` • <span style="color:#fb923c">⏱️ Dépassement : ${escapeHTML(data.horsTemps)}</span>` : '';
+      document.getElementById('quiz-score-banner').innerHTML = `✅ Sommatif enregistré dans le carnet professeur : <b style="color:#4ade80">${data.score} / ${data.maxPts}</b> (QCM : ${data.mcqPts}/12 • Code : ${data.codePts}/8${htTag})`;
+      if (btnSub) btnSub.classList.add('hidden');
+      if (isDiplomaEligible()) document.getElementById('btn-quiz-diploma').classList.remove('hidden');
+      activeEval = null;
+      isSubmittingEval = false;
+      if (btnSub) btnSub.disabled = false;
+      updateAllUI();
+      return;
+    } catch (err) {
+      showPersistAlert("Erreur soumission sommatif : " + err.message);
+      isSubmittingEval = false;
+      if (btnSub) btnSub.disabled = false;
+      return;
+    }
+  }
   document.getElementById('quiz-score-banner').textContent = "Correction automatique en cours...";
 
   let score = 0;
@@ -5262,7 +5413,7 @@ async function submitActiveEval(forcedByTimer = false) {
   document.getElementById('btn-quiz-diploma').classList.toggle('hidden', !elig);
   document.getElementById('quiz-body').scrollTop = 0;
   isSubmittingEval = false;
-  if (subBtn) subBtn.disabled = false;
+  if (btnSub) btnSub.disabled = false;
   updateAllUI();
 
   // Auto-upload updated scores to teacher's Google Sheet (+ PDF if diploma eligible)
@@ -5397,6 +5548,24 @@ function downloadDiplomaPDF() {
   toast("Diplôme PDF téléchargé !");
 }
 
+function buildCompactCloudState() {
+  if (!state) return "";
+  try {
+    let raw = JSON.stringify(state);
+    if (raw.length <= 45000) return raw;
+    // If large, drop drafts/bestCode duplicates to stay under Google Sheets 50k cell limit
+    const slim = JSON.parse(raw);
+    for (const c of ['imp', 'poo']) {
+      if (slim.camp && slim.camp[c]) {
+        slim.camp[c].bestCode = {};
+        if (JSON.stringify(slim).length > 45000) slim.camp[c].drafts = {};
+      }
+    }
+    raw = JSON.stringify(slim);
+    return raw.length <= 48000 ? raw : "";
+  } catch (e) { return ""; }
+}
+
 async function uploadToTeacherServer(force = false, includePdf = false) {
   const statusEl = document.getElementById('diploma-drive-status');
   if (APPS_SCRIPT_URL && state && state.studentCode) {
@@ -5426,7 +5595,8 @@ async function uploadToTeacherServer(force = false, includePdf = false) {
           secretDone: secDone,
           score: state.score,
           shiny: shinyCards,
-          formatifs: formScores
+          formatifs: formScores,
+          stateJson: buildCompactCloudState()
         })
       });
       const json = await resp.json();
