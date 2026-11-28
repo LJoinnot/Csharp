@@ -4457,6 +4457,7 @@ function runCurrentCode() {
     document.getElementById('btn-next-mission').classList.remove('hidden');
     document.getElementById('btn-load-certified').classList.remove('hidden');
     updateAllUI();
+    if (APPS_SCRIPT_URL) uploadToTeacherServer(true, false);
   });
 }
 
@@ -5260,6 +5261,8 @@ async function submitActiveEval(forcedByTimer = false) {
   document.getElementById('btn-quiz-submit').classList.add('hidden');
   document.getElementById('btn-quiz-diploma').classList.toggle('hidden', !elig);
   document.getElementById('quiz-body').scrollTop = 0;
+  isSubmittingEval = false;
+  if (subBtn) subBtn.disabled = false;
   updateAllUI();
 
   // Auto-upload updated scores to teacher's Google Sheet (+ PDF if diploma eligible)
