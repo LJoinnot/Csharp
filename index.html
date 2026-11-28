@@ -4239,13 +4239,20 @@ function switchSideTab(tab) {
 
 function renderDocSpace(highlightId = null) {
   const camp = getCamp();
-  const prevInput = document.getElementById('doc-search-inp');
-  const curVal = prevInput ? prevInput.value : '';
-  const q = curVal.toLowerCase();
+  const container = document.getElementById('scontent-doc');
+  let inp = document.getElementById('doc-search-inp');
+  let listWrap = document.getElementById('doc-list-wrap');
+  if (!inp || !listWrap) {
+    container.innerHTML = `<input type="text" id="doc-search-inp" class="doc-search" autocomplete="off"><div id="doc-list-wrap"></div>`;
+    inp = document.getElementById('doc-search-inp');
+    listWrap = document.getElementById('doc-list-wrap');
+    inp.addEventListener('input', () => renderDocSpace());
+  }
+  inp.placeholder = `🔍 Chercher dans la doc ${camp === 'imp' ? 'Impératif' : 'POO'}...`;
+  const q = inp.value.toLowerCase();
   const list = DOCS_DB.filter(d => d.camp === camp && (!q || d.title.toLowerCase().includes(q) || d.syntax.toLowerCase().includes(q) || d.tag.toLowerCase().includes(q)));
-  document.getElementById('scontent-doc').innerHTML =
-    `<input type="text" id="doc-search-inp" class="doc-search" placeholder="🔍 Chercher dans la doc ${camp === 'imp' ? 'Impératif' : 'POO'}..." value="${escapeHTML(curVal)}" oninput="renderDocSpace()">` +
-    list.map(d => `
+  listWrap.innerHTML = list.length
+    ? list.map(d => `
       <div class="doc-card ${highlightId === d.id ? 'highlight' : ''}" id="doc_${d.id}">
         <h3><span>📖 ${escapeHTML(d.title)}</span><span class="doc-tag">${escapeHTML(d.tag)}</span></h3>
         <div class="doc-code">${escapeHTML(d.syntax)}</div>
@@ -4253,7 +4260,8 @@ function renderDocSpace(highlightId = null) {
         <div class="doc-code" style="border-left-color:#38bdf8;">${escapeHTML(d.example)}</div>
         <div class="doc-pitfall"><b>⚠️ Pièges classiques :</b><br>${escapeHTML(d.pitfalls).replace(/\n/g,'<br>')}</div>
       </div>
-    `).join('');
+    `).join('')
+    : `<p class="c-muted" style="padding:8px 4px;">Aucune fiche trouvée pour « ${escapeHTML(inp.value)} ».</p>`;
   if (highlightId) {
     const el = document.getElementById('doc_' + highlightId);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
