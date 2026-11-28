@@ -2307,14 +2307,22 @@ function buildIsolatedWorkerSource() {
               const s = __buf + __csFmt(v);
               __buf = "";
               __totalChars += s.length;
-              if (__lines.length >= 500 || __totalChars > 32768) throw new Error("SORTIE_TROP_GRANDE");
-              __lines.push(s);
+              const parts = s.replace(/\r\n/g, "\n").split("\n");
+              if (__lines.length + parts.length > 500 || __totalChars > 32768) throw new Error("SORTIE_TROP_GRANDE");
+              for (const p of parts) __lines.push(p);
             }
             function __print(v = "") {
-              const s = __csFmt(v);
+              const s = __csFmt(v).replace(/\r\n/g, "\n");
               __totalChars += s.length;
               if (__totalChars > 32768) throw new Error("SORTIE_TROP_GRANDE");
-              __buf += s;
+              if (s.includes("\n")) {
+                const parts = (__buf + s).split("\n");
+                __buf = parts.pop();
+                if (__lines.length + parts.length > 500) throw new Error("SORTIE_TROP_GRANDE");
+                for (const p of parts) __lines.push(p);
+              } else {
+                __buf += s;
+              }
             }
             function __csRound(x) {
               const r = Math.floor(x);
@@ -5114,6 +5122,69 @@ async function startServerSommatif(evalId) {
   }
 }
 
+async function openSommatifFeedback(evalId) {
+  if (!APPS_SCRIPT_URL || !state || !state.studentCode) return;
+  document.getElementById('quiz-score-banner').textContent = "⏳ Chargement de ton feedback...";
+  try {
+    const resp = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'get_sommatif_feedback', code: state.studentCode, evalId })
+    });
+    const data = await resp.json();
+    if (!data || data.status === 'locked') {
+      const msg = (data && data.message) || "La correction n'est pas encore ouverte par le professeur.";
+      toast("🔒 " + msg);
+      document.getElementById('quiz-score-banner').textContent = "🔒 " + msg;
+      return;
+    }
+    if (data.status !== 'ok' || !data.feedback) {
+      toast("❌ " + ((data && data.message) || "Feedback indisponible."));
+      return;
+    }
+    const fb = data.feedback;
+    document.getElementById('quiz-title').textContent = `📋 FEEDBACK — ${fb.title || evalId}`;
+    document.getElementById('quiz-sub').textContent = `Copie du ${fb.date || ''} • Note : ${fb.score}/${fb.maxPts} (QCM : ${fb.mcqPts} pts • Code : ${fb.codePts} pts)`;
+    document.getElementById('btn-eval-back').classList.remove('hidden');
+    document.getElementById('btn-quiz-submit').classList.add('hidden');
+    document.getElementById('exam-banner').classList.add('hidden');
+
+    const body = document.getElementById('quiz-body');
+    const wrongs = (fb.mcq || []).filter(m => !m.ok);
+    const rights = (fb.mcq || []).filter(m => m.ok);
+    let out = `<div class="info-box" style="margin-bottom:10px;"><b>Bilan :</b> ${fb.score}/${fb.maxPts} — <b>${rights.length}/${(fb.mcq || []).length}</b> QCM réussis et <b>${(fb.code || []).filter(c => c.ok).length}/${(fb.code || []).length}</b> défis code validés.</div>`;
+
+    if (wrongs.length === 0) {
+      out += `<div class="quiz-q" style="border-color:#4ade80;"><div class="quiz-corr-ok">✅ Aucune erreur sur les QCM ! Bravo.</div></div>`;
+    } else {
+      out += `<div class="eval-section-title">❌ Erreurs aux QCM (${wrongs.length})</div>`;
+      wrongs.forEach(m => {
+        out += `<div class="quiz-q" style="border-color:#f87171;">
+          <div class="quiz-q-title">Q${m.id}. ${escapeHTML(m.q)}</div>
+          <div class="quiz-corr-err">❌ Ta réponse : ${escapeHTML(m.chosen)}</div>
+          <div class="quiz-corr-ok">✅ Bonne réponse : ${escapeHTML(m.correct)}</div>
+        </div>`;
+      });
+    }
+
+    if ((fb.code || []).length > 0) {
+      out += `<div class="eval-section-title">💻 Défis Code C#</div>`;
+      fb.code.forEach(c => {
+        out += `<div class="quiz-q" style="border-color:${c.ok ? '#4ade80' : '#f87171'};">
+          <div class="quiz-q-title">Q${c.id}. ${escapeHTML(c.q)}</div>
+          <div class="${c.ok ? 'quiz-corr-ok' : 'quiz-corr-err'}">${c.ok ? '✅ Validé (4/4 pts)' : '❌ Non validé (0/4 pts)' + (c.errMsg ? ' — ' + escapeHTML(c.errMsg) : '')}</div>
+          <pre class="doc-code" style="margin-top:6px;">${escapeHTML(c.code || '(vide)')}</pre>
+        </div>`;
+      });
+    }
+
+    body.innerHTML = out;
+    document.getElementById('quiz-score-banner').textContent = `Feedback chargé : ${fb.score}/${fb.maxPts}`;
+  } catch (e) {
+    toast("❌ Impossible de charger le feedback.");
+  }
+}
+
 function openEvalHub() {
   window._lastFocusEl = document.activeElement;
   activeEval = null;
@@ -5154,7 +5225,10 @@ function openEvalHub() {
       }
     } else if (isOfficialDone) {
       const syncTag = rec.driveSynced ? '☁️ Synchronisé Drive' : '⏳ Enregistré serveur';
-      actionHTML = `<div style="font-size:0.72rem;color:#4ade80;">Note officielle : <b>${rec.best}/${ev.maxPts}</b> (${syncTag})<br><span class="c-muted">Réouverture réservée à l'Espace Professeur.</span></div>`;
+      const fbBtn = sheetOnline
+        ? `<button class="btn-sec" style="width:100%;margin-top:6px;border-color:#38bdf8;color:#7dd3fc;" onclick="openSommatifFeedback('${ev.id}')">📋 Voir mon feedback / erreurs</button>`
+        : '';
+      actionHTML = `<div style="font-size:0.72rem;color:#4ade80;">Note officielle : <b>${rec.best}/${ev.maxPts}</b> (${syncTag})${fbBtn}</div>`;
     } else if (serverOnline) {
       actionHTML = `<button class="btn-primary" style="padding:6px;font-size:0.78rem;margin:0;background:#c084fc;color:#fff;" onclick="startServerSommatif('${ev.id}')">🛡️ Démarrer le Sommatif (${ev.durationMin} min)</button>`;
     } else {
@@ -5337,13 +5411,22 @@ async function submitActiveEval(forcedByTimer = false) {
           const ta = document.getElementById(`qc_${q.id}`);
           const userCode = ta ? ta.value : '';
           let passed = false;
+          let errMsg = '';
           if (userCode.trim()) {
             const r = await new Promise(resolve => executeCSharpMissionAsync(userCode, { id: ev.id + '_q' + q.id, docId: q.docId || 'imp_ns', tests: q.tests || [] }, resolve));
             passed = !!(r && r.ok);
+            if (!passed && r) {
+              if (r.compilerError) errMsg = r.compilerError;
+              else if (Array.isArray(r.testResults)) {
+                errMsg = r.testResults.filter(t => !t.pass).map(t => `${t.label}: ${t.detail}`).join(' | ');
+              }
+            }
+          } else {
+            errMsg = 'Aucun code saisi.';
           }
           if (passed) codePts += (q.pts || 4);
           codeDetails.push(`Q${q.id}:${passed ? 'OK' : 'KO'}`);
-          codeSubmissions.push({ qId: q.id, passed, code: userCode.slice(0, 12000) });
+          codeSubmissions.push({ qId: q.id, passed, errMsg: errMsg.slice(0, 600), code: userCode.slice(0, 12000) });
         }
       }
       const resp = await fetch(APPS_SCRIPT_URL, {
