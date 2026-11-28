@@ -845,13 +845,52 @@ function drawDitherSky(ctx, W, y0, y1, colors) {
   }
 }
 
-function drawPixelStars(ctx, w, h, seed, tick, count=36) {
-  for (let i = 0; i < count; i++) {
-    const sx = ((i * 67 + seed * 23) % (w - 6)) + 3;
-    const sy = ((i * 31 + seed * 19) % Math.max(10, h - 16)) + 2;
-    const bright = ((tick + i) % 7 === 0);
-    ctx.fillStyle = bright ? '#f8fafc' : (i % 3 === 0 ? '#93c5fd' : '#475569');
-    ctx.fillRect(sx, sy, 1, 1);
+function hashStar_(n) {
+  let x = (n | 0) ^ 0x9e3779b9;
+  x = Math.imul(x ^ (x >>> 16), 0x85ebca6b);
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+}
+
+function drawPixelStars(ctx, w, h, seed, tick, count=28) {
+  const usableW = Math.max(20, w - 8);
+  const usableH = Math.max(10, h - 8);
+  const n = Math.max(12, Math.min(count, Math.floor(usableW / 12)));
+  const slotW = usableW / n;
+  for (let i = 0; i < n; i++) {
+    const base = (seed * 1009) + (i * 97);
+    const rx = hashStar_(base + 1);
+    const ry = hashStar_(base + 2);
+    const rKind = hashStar_(base + 3);
+    const phase = Math.floor(hashStar_(base + 4) * 23);
+    const period = 9 + Math.floor(hashStar_(base + 5) * 11);
+
+    // Distribution stratifiée : 1 étoile par tranche horizontale -> aucun essaim ni diagonale
+    const sx = Math.floor(4 + i * slotW + rx * Math.max(1, slotW - 2));
+    const sy = Math.floor(2 + ry * usableH);
+    const twinkle = ((tick + phase) % period === 0);
+
+    if (twinkle) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(sx, sy, 1, 1);
+      // Léger halo discret sur quelques étoiles majeures
+      if (rKind > 0.82 && sx > 2 && sx < w - 3 && sy > 2 && sy < h - 3) {
+        ctx.fillStyle = 'rgba(186,230,253,0.45)';
+        ctx.fillRect(sx - 1, sy, 1, 1);
+        ctx.fillRect(sx + 1, sy, 1, 1);
+        ctx.fillRect(sx, sy - 1, 1, 1);
+        ctx.fillRect(sx, sy + 1, 1, 1);
+      }
+    } else if (rKind > 0.65) {
+      ctx.fillStyle = '#93c5fd';
+      ctx.fillRect(sx, sy, 1, 1);
+    } else if (rKind > 0.25) {
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(sx, sy, 1, 1);
+    } else {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(sx, sy, 1, 1);
+    }
   }
 }
 
@@ -925,7 +964,7 @@ function renderSceneCanvas() {
   const isDone = m ? !!getCampState().done[m.id] : false;
   const spScale = H >= 48 ? 2 : 1; // Square 1:1 sprite scale adapted to banner height
   const groundY = Math.floor(H * 0.72);
-  const starCount = Math.max(32, Math.floor(W / 9));
+  const starCount = Math.max(20, Math.floor(W / 18));
 
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, W, H);
