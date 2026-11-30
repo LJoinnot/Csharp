@@ -508,7 +508,7 @@
       <button class="btn-sec" id="btn-quiz" style="border-color:#4ade80;color:#4ade80;font-weight:bold;" onclick="openEvalHub()">📝 Évaluations</button>
       <button class="btn-sec" id="btn-diploma" style="border-color:#facc15;color:#facc15;" onclick="openDiploma()">🎓 Diplôme</button>
       <button class="btn-sec hidden" id="btn-teacher-dash" style="border-color:#38bdf8;color:#7dd3fc;font-weight:bold;" onclick="openTeacherDashboard()">👨‍🏫 Espace Prof</button>
-      <button class="btn-sec hidden" id="btn-jukebox" onclick="cycleJukebox()">🎛️ Piste</button>
+      <button class="btn-sec" id="btn-jukebox" onclick="cycleJukebox()" title="Changer de piste musicale">🎛️ Piste</button>
       <button class="btn-sec" id="btn-music" onclick="toggleMusic()">♪ OFF</button>
       <button class="btn-sec" id="btn-anim-toggle" onclick="toggleAnimations()" title="Activer/désactiver les animations">✨ Anim</button>
       <button class="btn-sec" onclick="exportSaveFile()">Sauv. (.json)</button>
@@ -1361,12 +1361,25 @@ function startMusicLoop() {
   musicTimer = setInterval(() => {
     if (musicMode === 0 || !audioCtx) return;
     const len = th.mel.length, idx = stepIdx % len;
-    if (idx === 0 && stepIdx > 0) loopCount++;
+    if (idx === 0 && stepIdx > 0) {
+      loopCount++;
+      // Auto-rotation vers une nouvelle piste toutes les 4 boucles si aucune piste n'est verrouillée
+      if (!jukeboxForced && loopCount >= 4) {
+        const keys = Object.keys(THEMES).filter(k => k !== currentTheme);
+        const nextKey = keys[Math.floor(Math.random() * keys.length)] || 'orbit';
+        setMusicTheme(nextKey);
+        return;
+      }
+    }
     const stepSec = th.tempo / 1000;
-    const leadWave = (loopCount % 2 === 0) ? th.leadWave : (th.leadWave === 'square' ? 'triangle' : 'square');
-    const isBreak = (loopCount % 3 === 2) && (idx < 8);
-    if (th.mel[idx]) playTone(th.mel[idx], stepSec * 0.85, leadWave, 0.024, true);
-    if (th.arp[idx]) playTone(th.arp[idx], stepSec * 0.72, th.arpWave, 0.018, true);
+    const section = loopCount % 4;
+    const leadWave = (section % 2 === 0) ? th.leadWave : (th.leadWave === 'square' ? 'triangle' : 'square');
+    const isBreak = (section === 2) && (idx < 8);
+    // Variation d'octave / harmonie selon la boucle pour casser la répétition
+    const melMult = (section === 3 && idx >= 16) ? 1.0 : (section === 1 && idx % 4 === 0 ? 0.5 : 1.0);
+    const arpMult = (section === 2) ? 2.0 : 1.0;
+    if (th.mel[idx] && !(section === 2 && idx < 4)) playTone(th.mel[idx] * melMult, stepSec * 0.85, leadWave, 0.024, true);
+    if (th.arp[idx]) playTone(th.arp[idx] * arpMult, stepSec * 0.72, th.arpWave, 0.016, true);
     if (th.bas[idx]) playTone(th.bas[idx], stepSec * 0.90, 'triangle', 0.044, true);
     const dr = th.drm[idx % th.drm.length];
     if (dr && !isBreak) playDrum(dr);
@@ -2279,20 +2292,22 @@ function buildIsolatedWorkerSource() {
               if (b === 0) throw new Error("DivideByZeroException: Tentative de division par zéro.");
               return ((a / b) | 0);
             }
+            const __NL = String.fromCharCode(10);
+            const __CRLF = String.fromCharCode(13, 10);
             function __csParseInt(s) {
               const t = String(s).trim();
-              if (!/^[+-]?\d+$/.test(t)) throw new Error("FormatException: La chaîne d'entrée '" + s + "' n'est pas un entier valide.");
+              if (!/^[+-]?[0-9]+$/.test(t)) throw new Error("FormatException: La chaîne d'entrée '" + s + "' n'est pas un entier valide.");
               const n = Number(t);
               if (n < -2147483648 || n > 2147483647) throw new Error("OverflowException: Valeur hors limites Int32.");
               return n | 0;
             }
             function __csParseDouble(s) {
               const t = String(s).trim().replace(',', '.');
-              if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(t)) throw new Error("FormatException: La chaîne d'entrée '" + s + "' n'est pas un nombre valide.");
+              if (!/^[+-]?(?:[0-9]+[.]?[0-9]*|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(t)) throw new Error("FormatException: La chaîne d'entrée '" + s + "' n'est pas un nombre valide.");
               return Number(t);
             }
             function __csFmtSpec(v, spec) {
-              const m = /^F(\d*)$/i.exec(spec || '');
+              const m = /^F([0-9]*)$/i.exec(spec || '');
               if (m && typeof v === 'number') return v.toFixed(m[1] ? parseInt(m[1], 10) : 2);
               return __csFmt(v);
             }
@@ -2307,16 +2322,16 @@ function buildIsolatedWorkerSource() {
               const s = __buf + __csFmt(v);
               __buf = "";
               __totalChars += s.length;
-              const parts = s.replace(/\r\n/g, "\n").split("\n");
+              const parts = s.split(__CRLF).join(__NL).split(__NL);
               if (__lines.length + parts.length > 500 || __totalChars > 32768) throw new Error("SORTIE_TROP_GRANDE");
               for (const p of parts) __lines.push(p);
             }
             function __print(v = "") {
-              const s = __csFmt(v).replace(/\r\n/g, "\n");
+              const s = __csFmt(v).split(__CRLF).join(__NL);
               __totalChars += s.length;
               if (__totalChars > 32768) throw new Error("SORTIE_TROP_GRANDE");
-              if (s.includes("\n")) {
-                const parts = (__buf + s).split("\n");
+              if (s.includes(__NL)) {
+                const parts = (__buf + s).split(__NL);
                 __buf = parts.pop();
                 if (__lines.length + parts.length > 500) throw new Error("SORTIE_TROP_GRANDE");
                 for (const p of parts) __lines.push(p);
@@ -2336,14 +2351,14 @@ function buildIsolatedWorkerSource() {
             function __csArr(arr) {
               return new Proxy(arr, {
                 get(target, prop, receiver) {
-                  if (typeof prop === "string" && /^-?\\d+$/.test(prop)) {
+                  if (typeof prop === "string" && /^-?[0-9]+$/.test(prop)) {
                     const idx = Number(prop);
                     if (idx < 0 || idx >= target.length) throw new Error("IndexOutOfRangeException: indice " + idx + " hors limites [0.." + (target.length - 1) + "]");
                   }
                   return Reflect.get(target, prop, receiver);
                 },
                 set(target, prop, val, receiver) {
-                  if (typeof prop === "string" && /^-?\\d+$/.test(prop)) {
+                  if (typeof prop === "string" && /^-?[0-9]+$/.test(prop)) {
                     const idx = Number(prop);
                     if (idx < 0 || idx >= target.length) throw new Error("IndexOutOfRangeException: indice " + idx + " hors limites");
                   }
@@ -4037,6 +4052,16 @@ async function handleAuth() {
       try {
         if (data.savedState) cloudLoaded = validateAndMigrateSave(JSON.parse(data.savedState));
       } catch(e) {}
+      // Prise en compte d'un Reset COMPLET déclenché par le professeur dans Google Sheets
+      if (data.resetAt) {
+        const tReset = Date.parse(data.resetAt) || 0;
+        const tLoc = localLoaded ? (Date.parse(localLoaded.updatedAt || 0) || 0) : 0;
+        if (!localLoaded || tLoc <= tReset) {
+          localLoaded = null;
+          cloudLoaded = null;
+          try { localStorage.removeItem(key); } catch(e) {}
+        }
+      }
       let loaded = null;
       if (localLoaded && cloudLoaded) {
         const tLoc = Date.parse(localLoaded.updatedAt || 0) || 0;
@@ -4051,6 +4076,19 @@ async function handleAuth() {
       } else {
         const salt = 'code_' + Math.random().toString(36).slice(2, 10);
         state = makeNewState(fname, lname, cls, salt, saltedHash(code, salt));
+      }
+      // Réconciliation des Sommatifs avec le Google Sheet (prise en compte d'un Reset Sommatif prof)
+      if (Array.isArray(data.submittedSommatifs)) {
+        const submittedSet = new Set(data.submittedSommatifs.map(s => String(s).toLowerCase()));
+        ['imp', 'poo'].forEach(c => {
+          const evs = state.camp && state.camp[c] && state.camp[c].evals;
+          if (!evs) return;
+          (EVALUATIONS_DB[c] || []).forEach(ev => {
+            if (ev.kind === 'sommatif' && evs[ev.id] && !submittedSet.has(ev.id.toLowerCase())) {
+              delete evs[ev.id];
+            }
+          });
+        });
       }
       state.studentCode = code;
       saveState();
@@ -4917,7 +4955,7 @@ function updateAllUI() {
   document.getElementById('hud-score').textContent = state.score;
   document.getElementById('hud-coins').textContent = state.coins;
   document.getElementById('hud-stars').textContent = cs.crystals || 0;
-  document.getElementById('btn-jukebox').classList.toggle('hidden', !state.shop.jukebox);
+  // Jukebox toujours accessible
 
   const dipBtn = document.getElementById('btn-diploma');
   const elig = isDiplomaEligible();
