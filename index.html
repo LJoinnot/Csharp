@@ -585,7 +585,7 @@
       <input type="file" id="import-file-auth" accept=".json" class="hidden" onchange="importSaveFile(event, true)">
     </div>
     <div class="auth-error" id="auth-error" role="alert"></div>
-    <div class="version-footer">SUPER C# v5.0.1 • Gamification &amp; Suivi Classe</div>
+    <div class="version-footer">SUPER C# v5.0.2 • Gamification &amp; Suivi Classe</div>
   </div>
 </div>
 
@@ -2648,7 +2648,7 @@ function buildIsolatedWorkerSource() {
             }
             function __csJoin(sep, arr) { return Array.isArray(arr) ? arr.map(__csFmt).join(sep) : ""; }
             function __csStringFormat(fmt, ...args) {
-              return String(fmt).replace(/\{(\d+)(?::([^}]+))?\}/g, (_, i, spec) => {
+              return String(fmt).replace(/[{]([0-9]+)(?::([^}]+))?[}]/g, (_, i, spec) => {
                 const v = args[Number(i)];
                 return spec ? __csFmtSpec(v, spec) : __csFmt(v);
               });
@@ -2760,7 +2760,7 @@ function buildIsolatedWorkerSource() {
             detail = "BOUCLE INFINIE DÉTECTÉE (> 60 000 itérations) ! Vérifie ta condition d'arrêt.";
           } else if (m.includes("SORTIE_TROP_GRANDE")) {
             detail = "Sortie console trop volumineuse (> 500 lignes / 32 Ko).";
-          } else if (/Unexpected token|Unexpected identifier|Unexpected number|is not defined|is not a function|missing \)/i.test(m)) {
+          } else if (/Unexpected token|Unexpected identifier|Unexpected number|is not defined|is not a function|missing [)]/i.test(m)) {
             detail = "Erreur du simulateur (syntaxe ou méthode C# non reconnue) : " + m;
           } else {
             detail = "Erreur à l'exécution : " + m;
