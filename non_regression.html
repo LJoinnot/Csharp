@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>SUPER C# v5.0 — Suite complète d'autotest (30 cas)</title>
+<style>
+  body { background:#070b14; color:#e2e8f0; font-family:Consolas,monospace; padding:20px; max-width:980px; margin:auto; }
+  h1 { color:#38bdf8; margin-bottom:6px; }
+  .bar { margin:14px 0; display:flex; gap:10px; align-items:center; }
+  button { background:#4ade80; color:#041c0d; border:none; padding:9px 16px; border-radius:6px; font-weight:bold; cursor:pointer; font-family:inherit; }
+  .row { padding:6px 10px; margin:4px 0; border-radius:6px; font-size:0.82rem; }
+  .pass { background:rgba(74,222,128,0.12); border-left:4px solid #4ade80; color:#bbf7d0; }
+  .fail { background:rgba(248,113,113,0.15); border-left:4px solid #f87171; color:#fecaca; }
+</style>
+</head>
+<body>
+<h1>SUPER C# v5.0 — Autotest complet (12 cas moteur + 18 formatifs)</h1>
+<div class="bar">
+  <button onclick="runAll()">▶ Lancer les 30 tests</button>
+  <span id="summary" style="color:#facc15;font-weight:bold;"></span>
+</div>
+<div id="results"></div>
+<script>
+  function isBackendConfigured() { return false; }
+  const fbAuth = null;
+  function showPersistAlert(m) { console.warn(m); }
+</script>
+<script src="../data/docs-cards-evals.js"></script>
+<script src="../engine/csharp-sim.js"></script>
+<script>
+const ENGINE_CASES = [
+  { name: "#1 Division entière & int++ (P0-1)", code: `using System; namespace T { class Program { static void Main() { int a = 7; int b = 2; Console.WriteLine(a / b); a++; Console.WriteLine(a); } } }`, tests: [{ label:"3 puis 8", assert:"return __lines[0]==='3' && __lines[1]==='8';" }] },
+  { name: "#2 Déclaration multiple int a=7, b=2", code: `using System; namespace T { class Program { static void Main() { int a = 7, b = 2; Console.WriteLine(a / b); } } }`, tests: [{ label:"3", assert:"return __lines[0]==='3';" }] },
+  { name: "#3 int.MaxValue wrap-around", code: `using System; namespace T { class Program { static void Main() { int x = int.MaxValue; x++; Console.WriteLine(x); } } }`, tests: [{ label:"-2147483648", assert:"return __lines[0]==='-2147483648';" }] },
+  { name: "#4 Paramètre int[,] grille (P0-3)", code: `using System; namespace T { class Program { static int Somme2D(int[,] g) { int t = 0; for (int i = 0; i < g.GetLength(0); i++) for (int j = 0; j < g.GetLength(1); j++) t += g[i, j]; return t; } } }`, tests: [{ label:"Somme2D == 21", callMain:false, assert:"return Somme2D(__wrap2D([[1,2,3],[4,5,6]])) === 21;" }] },
+  { name: "#5 { get; private set; } dans constructeur (P0-4)", code: `using System; namespace T { class Badge { public string Code { get; private set; } public Badge(string c) { Code = c; } } }`, tests: [{ label:"Badge('A-99').Code", callMain:false, assert:"return new Badge('A-99').Code === 'A-99';" }] },
+  { name: "#6 Interpolation this.Nom / this.Vie (P0-5)", code: `using System; namespace T { class V { public string Nom { get; set; } public int Vie { get; set; } public V(string n, int v) { Nom = n; Vie = v; } public override string ToString() { return $"{Nom} ({Vie} PV)"; } } }`, tests: [{ label:"Orion (80 PV)", callMain:false, assert:"return new V('Orion', 80).ToString() === 'Orion (80 PV)';" }] },
+  { name: "#7 Ternaire ? Nom : 'KO' (P0-5)", code: `using System; namespace T { class V { public string Nom { get; set; } public int Vie { get; set; } public V(string n, int v) { Nom = n; Vie = v; } public string Etat() { return Vie > 0 ? Nom : "KO"; } } }`, tests: [{ label:"Nova / KO", callMain:false, assert:"return new V('Nova', 50).Etat() === 'Nova' && new V('Nova', 0).Etat() === 'KO';" }] },
+  { name: "#8 Accès private externe -> CS0122 (P0-2)", expectCompilerError: "CS0122", code: `using System; namespace T { class A { private int _secret = 42; } class Program { static void Main() { A a = new A(); Console.WriteLine(a._secret); } } }`, tests: [{ label:"CS0122", assert:"return false;" }] },
+  { name: "#9 Écriture externe sur private set -> CS0272 (P0-4)", expectCompilerError: "CS0272", code: `using System; namespace T { class B { public string Code { get; private set; } public B(string c) { Code = c; } } class Program { static void Main() { B b = new B("X"); b.Code = "Y"; } } }`, tests: [{ label:"CS0272", assert:"return false;" }] },
+  { name: "#10 char++, 'A'+1, concat ToString, List init, is", code: `using System; using System.Collections.Generic; namespace T { class Chat { public override string ToString() { return "A!"; } } class Program { static void Main() { char c = 'A'; c++; Console.WriteLine(c); Console.WriteLine('A' + 1); Chat a = new Chat(); Console.WriteLine("x" + a); Console.WriteLine(a is Chat); List<int> l = new List<int> { 5, 1, 4 }; Console.WriteLine(l.Count); } } }`, tests: [{ label:"B / 66 / xA! / True / 3", assert:"return __lines[0]==='B' && __lines[1]==='66' && __lines[2]==='xA!' && __lines[3]==='True' && __lines[4]==='3';" }] },
+  { name: "#11 Suffixes 3.5f / 2.5m / long & string.Format (v5)", code: `using System; namespace T { class Program { static void Main() { float f = 3.5f; decimal d = 2.5m; long l = 10L; Console.WriteLine(string.Format("{0:F1}-{1}-{2}", f + 0.5, d, l)); } } }`, tests: [{ label:"4.0-2.5-10", assert:"return __lines[0]==='4.0-2.5-10';" }] },
+  { name: "#12 Surcharge méthodes statiques par arité (v5)", code: `using System; namespace T { class Program { static int Add(int a, int b) { return a + b; } static int Add(int a, int b, int c) { return a + b + c; } static void Main() { Console.WriteLine(Add(2, 3) + Add(1, 2, 3)); } } }`, tests: [{ label:"5 + 6 == 11", assert:"return __lines[0]==='11';" }] }
+];
+
+const FORMATIF_SOLUTIONS = {
+  imp_f1: `using System; namespace E { class Program { static void Main() { Console.WriteLine("CHAPITRE 1 OK"); } } }`,
+  imp_f2: `using System; namespace E { class Program { static int Reste(int a, int b) { return a % b; } } }`,
+  imp_f3: `using System; namespace E { class Program { static string CategorieAge(int age) { if (age < 12) return "ENFANT"; else if (age < 18) return "ADO"; else return "ADULTE"; } } }`,
+  imp_f4: `using System; namespace E { class Program { static bool PeutEntrer(int age, bool accompagne, bool interdit) { return !interdit && (age >= 16 || accompagne); } } }`,
+  imp_f5: `using System; namespace E { class Program { static int SommeImpairs(int n) { int s = 0; for (int i = 1; i <= n; i += 2) s += i; return s; } } }`,
+  imp_f6: `using System; namespace E { class Program { static int CompterPositifs(int[] tab) { int c = 0; for (int i = 0; i < tab.Length; i++) if (tab[i] > 0) c++; return c; } } }`,
+  imp_f7: `using System; namespace E { class Program { static int CompterNegatifs2D(int[,] m) { int c = 0; for (int i = 0; i < m.GetLength(0); i++) for (int j = 0; j < m.GetLength(1); j++) if (m[i, j] < 0) c++; return c; } } }`,
+  imp_f8: `using System; namespace E { struct Capteur { public string Nom; public int Valeur; } class Program { static Capteur Creer(string n, int v) { Capteur c; c.Nom = n; c.Valeur = v; return c; } } }`,
+  imp_f9: `using System; namespace E { class Program { static void AppliquerRemise(ref int prix, int remise) { prix -= remise; if (prix < 0) prix = 0; } } }`,
+  imp_f10: `using System; namespace E { class Program { static int SommeSeuil2D(int[,] grille, int seuil) { int s = 0; for (int i = 0; i < grille.GetLength(0); i++) for (int j = 0; j < grille.GetLength(1); j++) if (grille[i, j] >= seuil) s += grille[i, j]; return s; } } }`,
+  poo_f1: `using System; namespace E { class Robot { public string Nom; public int Vie; } class Program { static Robot CreerAlpha() { Robot r = new Robot(); r.Nom = "Alpha"; r.Vie = 100; return r; } } }`,
+  poo_f2: `using System; namespace E { class Laser { public string nom; public int puissance; public Laser(string nom, int puissance) { this.nom = nom; this.puissance = puissance; } } }`,
+  poo_f3: `using System; namespace E { class Bouclier { private int _charge; public int Charge { get { return _charge; } set { _charge = value < 0 ? 0 : (value > 100 ? 100 : value); } } public bool EstVide => _charge == 0; public Bouclier(int c) { Charge = c; } } }`,
+  poo_f4: `using System; namespace E { class Vaisseau { public string Nom { get; set; } public int Vie { get; set; } public Vaisseau(string n, int v) { Nom = n; Vie = v; } public void Reparer(int pts) { Vie += pts; if (Vie > 100) Vie = 100; } public override string ToString() { return $"{Nom}:{Vie}"; } } }`,
+  poo_f5: `using System; using System.Collections.Generic; namespace E { class Drone { public bool Actif { get; set; } public Drone(bool a) { Actif = a; } } class Hangar { private List<Drone> _drones = new List<Drone>(); public void Ajouter(Drone d) { _drones.Add(d); } public int CompterActifs() { int c = 0; foreach (Drone d in _drones) if (d.Actif) c++; return c; } } }`,
+  poo_f6: `using System; namespace E { class Vaisseau { public string Nom { get; set; } public Vaisseau(string n) { Nom = n; } } class Cargo : Vaisseau { public int Capacite { get; set; } public Cargo(string nom, int cap) : base(nom) { Capacite = cap; } } }`,
+  poo_f7: `using System; using System.Collections.Generic; namespace E { abstract class Arme { public abstract int Degats(); } class Laser : Arme { public override int Degats() { return 20; } } class Torpille : Arme { public override int Degats() { return 55; } } class Program { static int SommeDegats(List<Arme> l) { int s = 0; foreach (Arme a in l) s += a.Degats(); return s; } } }`,
+  poo_f8: `using System; namespace E { class Vaisseau { public string Nom { get; set; } public int Vie { get; set; } public Vaisseau(string n, int v) { Nom = n; Vie = v; } public virtual int Puissance() { return 10; } } class Croiseur : Vaisseau { public Croiseur(string nom, int vie) : base(nom, vie) { } public override int Puissance() { return 60; } } }`
+};
+
+async function runAll() {
+  const out = document.getElementById('results');
+  const sum = document.getElementById('summary');
+  out.innerHTML = '';
+  const allCases = ENGINE_CASES.slice();
+  for (const camp of ['imp', 'poo']) {
+    for (const ev of (EVALUATIONS_DB[camp] || [])) {
+      if (ev.kind !== 'formatif') continue;
+      const cq = ev.questions.find(q => q.type === 'code');
+      if (cq && FORMATIF_SOLUTIONS[ev.id]) {
+        allCases.push({ name: `[Formatif ${ev.id}] ${ev.title}`, code: FORMATIF_SOLUTIONS[ev.id], mustHave: cq.mustHave || [], tests: cq.tests || [] });
+      }
+    }
+  }
+  let okCount = 0;
+  for (const c of allCases) {
+    const res = await new Promise(resolve => executeCSharpMissionAsync(c.code, { docId: 'imp_ns', mustHave: c.mustHave || [], tests: c.tests }, resolve));
+    const passed = c.expectCompilerError
+      ? !!(res.compilerError && res.compilerError.includes(c.expectCompilerError))
+      : !!res.ok;
+    if (passed) okCount++;
+    const div = document.createElement('div');
+    div.className = 'row ' + (passed ? 'pass' : 'fail');
+    const detail = c.expectCompilerError
+      ? (res.compilerError || 'Aucune erreur détectée')
+      : (res.compilerError || (res.testResults || []).map(t => `${t.label}: ${t.detail}`).join(' | '));
+    div.textContent = `${passed ? '✅' : '❌'} ${c.name} — ${detail}`;
+    out.appendChild(div);
+  }
+  sum.textContent = `${okCount} / ${allCases.length} tests réussis`;
+}
+</script>
+</body>
+</html>
