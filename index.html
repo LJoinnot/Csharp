@@ -18,7 +18,7 @@
     --red: #f87171;
     --purple: #c084fc;
     --text: #e2e8f0;
-    --muted: #94a3b8;
+    --muted: #cbd5e1;
     --font-mono: 'Consolas', 'Courier New', monospace;
   }
   body.theme-gb { --term-bg:#0f380f; --editor-bg:#0b2b0b; --text:#9bbc0f; --accent:#8bac0f; --green:#9bbc0f; --panel:#0b290b; --panel-border:#306230; }
@@ -32,7 +32,7 @@
     background: radial-gradient(circle at 20% 20%, #101c36 0%, var(--bg) 65%);
     color: var(--text); font-family: var(--font-mono); display: flex; flex-direction: column;
   }
-  body::after {
+  body.scanlines-on::after {
     content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 999;
     background: repeating-linear-gradient(0deg, rgba(0,0,0,0.05) 0px, rgba(0,0,0,0.05) 1px, transparent 1px, transparent 3px);
   }
@@ -170,7 +170,7 @@
   .mission-badge.boss { background: rgba(250,204,21,0.2); border-color: #facc15; color: #facc15; }
   .mission-badge.shiny-ok { background: rgba(250,204,21,0.22); border-color: #facc15; color: #fef08a; }
   .mission-objective { color: #fde68a; white-space: pre-wrap; }
-  .mission-shiny-rule { color: #94a3b8; font-size: 0.71rem; margin-top: 2px; }
+  .mission-shiny-rule { color: var(--muted); font-size: 0.72rem; margin-top: 2px; }
 
   .editor-toolbar {
     flex: 0 0 auto; background: #091020; border-bottom: 1px solid var(--panel-border);
@@ -189,14 +189,35 @@
     flex: 1 1 0; min-height: 76px; display: flex; background: var(--editor-bg); overflow: hidden; position: relative;
   }
   #line-numbers {
-    flex: 0 0 36px; background: #050912; color: #475569; text-align: right; padding: 9px 6px 9px 3px;
+    flex: 0 0 38px; background: #050912; color: #64748b; text-align: right; padding: 9px 6px 9px 3px;
     font-size: 0.84rem; line-height: 1.46; white-space: pre; user-select: none; overflow: hidden; border-right: 1px solid #162440;
   }
-  #code-editor {
-    flex: 1 1 0; width: 100%; height: 100%; background: transparent; color: #f8fafc; border: none; outline: none;
-    resize: none; padding: 9px 11px; font-family: var(--font-mono); font-size: 0.84rem; line-height: 1.46;
-    white-space: pre; overflow: auto; tab-size: 4;
+  .editor-stack {
+    position: relative; flex: 1 1 0; min-width: 0; height: 100%; overflow: hidden;
   }
+  #code-highlight, #code-editor {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    padding: 9px 11px; font-family: var(--font-mono); font-size: 0.84rem; line-height: 1.46;
+    white-space: pre; overflow: auto; tab-size: 4; border: none; margin: 0;
+  }
+  #code-highlight {
+    pointer-events: none; color: #f8fafc; z-index: 1; background: transparent; overflow: hidden;
+  }
+  #code-editor {
+    z-index: 2; background: transparent; color: transparent; caret-color: #f8fafc; outline: none; resize: none;
+  }
+  #code-editor::selection { background: rgba(56,189,248,0.32); }
+  .hl-kw { color: #c084fc; font-weight: bold; }
+  .hl-type { color: #38bdf8; }
+  .hl-str { color: #4ade80; }
+  .hl-num { color: #fb923c; }
+  .hl-cmt { color: #64748b; font-style: italic; }
+  .console-resizer {
+    flex: 0 0 6px; background: #0b1324; cursor: ns-resize; border-top: 1px solid var(--panel-border);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .console-resizer:hover, .console-resizer.dragging { background: #1d4ed8; }
+  .console-resizer::after { content: ""; width: 34px; height: 2px; border-radius: 2px; background: #475569; }
 
   .console-header {
     flex: 0 0 auto; background: #0b1324; border-top: 2px solid var(--panel-border); border-bottom: 1px solid var(--panel-border);
@@ -306,7 +327,9 @@
   }
 
   .c-cyan { color: #38bdf8; } .c-green { color: #4ade80; } .c-yellow { color: #facc15; }
-  .c-red { color: #f87171; } .c-purple { color: #c084fc; } .c-muted { color: #94a3b8; } .c-bold { font-weight: bold; }
+  .c-red { color: #f87171; } .c-purple { color: #c084fc; } .c-muted { color: var(--muted); } .c-bold { font-weight: bold; }
+  .err-jump-link { cursor: pointer; text-decoration: underline; }
+  .err-jump-link:hover { color: #fef08a; }
   .warn-box { border: 1px solid #f59e0b; border-left: 4px solid #fbbf24; background: #2b1903; color: #fde047; padding: 7px 10px; border-radius: 6px; margin: 5px 0; }
   .info-box { border: 1px solid #38bdf8; border-left: 4px solid #38bdf8; background: #0a1f3a; color: #e0f2fe; padding: 7px 10px; border-radius: 6px; margin: 5px 0; }
 
@@ -425,6 +448,74 @@
   .doc-learn-link {
     display: inline-block; margin-top: 6px; font-size: 0.71rem; color: #38bdf8; text-decoration: underline;
   }
+  /* --- TOPBAR MENU, SOMMATIF PILLS & MOBILE <= 700PX (P3-1) --- */
+  .topbar-menu-wrap { position: relative; display: inline-block; }
+  .topbar-dropdown {
+    position: absolute; right: 0; top: calc(100% + 5px); min-width: 215px;
+    background: #0b1428; border: 1px solid var(--accent); border-radius: 8px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.65); padding: 6px; z-index: 1500;
+    display: none; flex-direction: column; gap: 4px;
+  }
+  .topbar-dropdown.open { display: flex; }
+  .topbar-dropdown .btn-sec { width: 100%; text-align: left; padding: 6px 9px; font-size: 0.76rem; }
+  .topbar-dropdown hr { border: none; border-top: 1px solid var(--panel-border); margin: 3px 0; }
+  .exam-pills-bar {
+    display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 14px;
+    background: #070d1c; border-bottom: 1px solid var(--panel-border);
+  }
+  .exam-pill {
+    min-width: 26px; height: 24px; padding: 0 6px; border-radius: 4px; font-family: inherit;
+    font-size: 0.72rem; font-weight: bold; cursor: pointer;
+    background: #12203b; color: #cbd5e1; border: 1px solid var(--panel-border);
+  }
+  .exam-pill.answered { background: rgba(74,222,128,0.2); border-color: #4ade80; color: #bbf7d0; }
+  .exam-pill.code-pill { border-color: #c084fc; }
+  .version-footer { text-align: center; font-size: 0.68rem; color: #94a3b8; margin-top: 10px; opacity: 0.85; }
+  /* --- V5 GAMIFICATION: XP BAR, COMBO STREAK, DAILY QUESTS, ERROR LINE --- */
+  .xp-bar-wrap {
+    flex: 0 0 auto; background: #070d1c; border-bottom: 1px solid var(--panel-border);
+    padding: 3px 10px; display: flex; align-items: center; gap: 10px; font-size: 0.72rem;
+  }
+  .xp-rank-pill {
+    background: linear-gradient(135deg, #1e3a8a, #3b82f6); color: #fff;
+    padding: 1px 7px; border-radius: 4px; font-weight: bold; white-space: nowrap;
+  }
+  .xp-track {
+    flex: 1; height: 8px; background: #0f172a; border: 1px solid #1e3a8a;
+    border-radius: 999px; overflow: hidden; min-width: 80px;
+  }
+  .xp-fill {
+    height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #4ade80, #facc15);
+    transition: width 0.35s ease;
+  }
+  .streak-badge {
+    background: linear-gradient(135deg, #7c2d12, #ea580c); border: 1px solid #fb923c;
+    color: #fef08a; padding: 3px 7px; border-radius: 5px; font-weight: bold;
+    transition: transform 0.2s ease;
+  }
+  .streak-badge.hot { box-shadow: 0 0 12px rgba(251,146,60,0.65); transform: scale(1.06); }
+  .quest-box {
+    background: #081020; border: 1px solid #38bdf8; border-radius: 8px;
+    padding: 7px 9px; margin-bottom: 9px;
+  }
+  .quest-box h4 { color: #facc15; font-size: 0.76rem; margin-bottom: 5px; display: flex; justify-content: space-between; }
+  .quest-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    font-size: 0.72rem; padding: 3px 0; border-top: 1px solid rgba(31,51,88,0.6);
+  }
+  .quest-row.done { color: #4ade80; }
+  .ln-err {
+    display: inline-block; width: 100%; background: rgba(239,68,68,0.32);
+    color: #fecaca; font-weight: bold; border-radius: 2px;
+  }
+  .vol-row { display: flex; align-items: center; gap: 6px; padding: 4px 6px; font-size: 0.72rem; color: var(--muted); }
+  .vol-row input[type="range"] { flex: 1; accent-color: #38bdf8; }
+  .report-bug-btn {
+    display: inline-block; margin: 5px 4px 2px 0; padding: 4px 9px; border-radius: 5px;
+    background: rgba(245,158,11,0.16); border: 1px solid #f59e0b; color: #fde68a;
+    font-family: inherit; font-size: 0.73rem; font-weight: bold; cursor: pointer;
+  }
+  .report-bug-btn:hover { background: #f59e0b; color: #04101f; }
   @media (max-width: 980px) {
     html, body { overflow: auto; }
     #game-screen { position: relative; min-height: 100dvh; max-height: none; overflow: visible; }
@@ -432,12 +523,21 @@
     .ide-wrap { min-height: 520px; }
     .side-column { min-height: 360px; max-height: none; overflow: visible; }
   }
+  @media (max-width: 700px) {
+    .scene-banner { height: 52px; max-height: 52px; }
+    .scene-loc-tag, .scene-info p { display: none; }
+    .scene-info h2 { font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mission-strip { max-height: none; }
+    .editor-area-wrap { min-height: 50vh; }
+    .term-titlebar span:last-child { display: none; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
   .teacher-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; margin-top: 8px; }
   .teacher-table th, .teacher-table td { border: 1px solid var(--panel-border); padding: 5px 7px; text-align: left; }
   .teacher-table th { background: #091020; color: var(--accent); }
+
 
 </style>
 </head>
@@ -485,6 +585,7 @@
       <input type="file" id="import-file-auth" accept=".json" class="hidden" onchange="importSaveFile(event, true)">
     </div>
     <div class="auth-error" id="auth-error" role="alert"></div>
+    <div class="version-footer">SUPER C# v5.0.1 • Gamification &amp; Suivi Classe</div>
   </div>
 </div>
 
@@ -501,23 +602,39 @@
       <span class="hud-badge">Score : <b id="hud-score" class="c-yellow">0</b></span>
       <span class="hud-badge">Crédits : <b id="hud-coins" class="c-yellow">0</b></span>
       <span class="hud-badge" title="Cristaux de la campagne active">Cristaux ★ : <b id="hud-stars" class="c-purple">0</b></span>
-      <span class="hud-badge" id="save-indicator" style="font-size:0.7rem;color:#4ade80;">💾 Sauvegardé</span>
+      <span class="streak-badge hidden" id="hud-streak" title="Série de réussites du 1er coup (multiplicateur de crédits & XP)">🔥 x1</span>
+      <button class="hud-badge" id="save-indicator" onclick="retryCloudSyncIfNeeded()" title="État de sauvegarde et synchronisation" style="font-size:0.7rem;color:#4ade80;cursor:pointer;font-family:inherit;">💾 Sauvegardé</button>
     </div>
     <div class="hud-right">
-      <button class="btn-sec" id="btn-vault" style="border-color:#c084fc;color:#e9d5ff;" onclick="openVaultModal()">🔐 Défi Bonus</button>
+      <button class="btn-sec" id="btn-vault" style="border-color:#c084fc;color:#e9d5ff;" onclick="openVaultModal()">🔐 Défi</button>
       <button class="btn-sec" id="btn-quiz" style="border-color:#4ade80;color:#4ade80;font-weight:bold;" onclick="openEvalHub()">📝 Évaluations</button>
       <button class="btn-sec" id="btn-diploma" style="border-color:#facc15;color:#facc15;" onclick="openDiploma()">🎓 Diplôme</button>
-      <button class="btn-sec hidden" id="btn-teacher-dash" style="border-color:#38bdf8;color:#7dd3fc;font-weight:bold;" onclick="openTeacherDashboard()">👨‍🏫 Espace Prof</button>
-      <button class="btn-sec" id="btn-jukebox" onclick="cycleJukebox()" title="Changer de piste musicale">🎛️ Piste</button>
-      <button class="btn-sec" id="btn-music" onclick="toggleMusic()">♪ OFF</button>
-      <button class="btn-sec" id="btn-anim-toggle" onclick="toggleAnimations()" title="Activer/désactiver les animations">✨ Anim</button>
-      <button class="btn-sec" onclick="exportSaveFile()">Sauv. (.json)</button>
-      <button class="btn-sec" onclick="document.getElementById('import-file-game').click()">Importer</button>
+      <button class="btn-sec hidden" id="btn-teacher-dash" style="border-color:#38bdf8;color:#7dd3fc;font-weight:bold;" onclick="openTeacherDashboard()">👨‍🏫 Prof</button>
+      <div class="topbar-menu-wrap">
+        <button class="btn-sec" id="btn-topbar-menu" onclick="toggleTopbarMenu(event)" aria-haspopup="true" aria-expanded="false">⚙️ Options ▾</button>
+        <div class="topbar-dropdown" id="topbar-dropdown" role="menu">
+          <button class="btn-sec" id="btn-music" onclick="toggleMusic()">♪ OFF</button>
+          <div class="vol-row"><span>🔊</span><input type="range" id="vol-slider" min="0" max="100" value="35" oninput="setMusicVolumePct(this.value)" aria-label="Volume musique"><span id="vol-label">35%</span></div>
+          <button class="btn-sec" id="btn-jukebox" onclick="cycleJukebox()">🎛️ Changer de piste</button>
+          <button class="btn-sec" id="btn-anim-toggle" onclick="toggleAnimations()">✨ Animations</button>
+          <button class="btn-sec" id="btn-scanlines-toggle" onclick="toggleScanlines()">📺 Scanlines OFF</button>
+          <button class="btn-sec" onclick="enableClassroomQuietMode()">🤫 Mode Classe (Silencieux)</button>
+          <hr>
+          <button class="btn-sec" onclick="closeTopbarMenu();exportSaveFile()">💾 Exporter sauv. (.json)</button>
+          <button class="btn-sec" onclick="closeTopbarMenu();document.getElementById('import-file-game').click()">📂 Importer sauv. (.json)</button>
+          <hr>
+          <button class="btn-danger" style="width:100%;text-align:left;" onclick="closeTopbarMenu();logout()">🚪 Déconnexion</button>
+        </div>
+      </div>
       <input type="file" id="import-file-game" accept=".json" class="hidden" onchange="importSaveFile(event, false)">
-      <button class="btn-sec" onclick="logout()">Quitter</button>
     </div>
   </div>
 
+  <div class="xp-bar-wrap" id="xp-bar-wrap">
+    <span class="xp-rank-pill" id="xp-rank-pill">Niv. 1 • Cadet</span>
+    <div class="xp-track" title="Progression vers le niveau suivant"><div class="xp-fill" id="xp-fill"></div></div>
+    <span id="xp-text" style="color:#cbd5e1;white-space:nowrap;">0 / 250 XP</span>
+  </div>
   <div class="persist-alert" id="persist-alert" role="alert"><span id="persist-alert-msg"></span><button class="btn-sec" onclick="hidePersistAlert()">OK</button></div>
   <div class="workspace">
     <!-- LEFT: ARCADE IDE -->
@@ -545,7 +662,7 @@
           <div id="mission-badges"></div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
             <button class="btn-sec hidden" id="btn-load-certified" onclick="loadCertifiedCode()" title="Recharger ton dernier code certifié">📜 Code certifié</button>
-            <button class="btn-sec" onclick="showMissionHint()">💡 Indice</button>
+            <button class="btn-sec" id="btn-mission-hint" onclick="showMissionHint()">💡 Indice</button>
             <button class="btn-sec" onclick="openDocForCurrentMission()">📖 Fiche Doc</button>
           </div>
         </div>
@@ -568,9 +685,13 @@
 
       <div class="editor-area-wrap">
         <div id="line-numbers" aria-hidden="true">1</div>
-        <textarea id="code-editor" aria-label="Éditeur de code C#" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+        <div class="editor-stack">
+          <pre id="code-highlight" aria-hidden="true"></pre>
+          <textarea id="code-editor" aria-label="Éditeur de code C#" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+        </div>
       </div>
 
+      <div class="console-resizer" id="console-resizer" title="Glisser pour redimensionner la console"></div>
       <div class="console-header">
         <span>🖥️ CONSOLE C# &amp; TESTS AUTOMATIQUES</span>
         <span id="console-status" class="c-muted">Prêt</span>
@@ -675,6 +796,7 @@
       <span id="exam-alttab">👁️ Sorties d'onglet : 0</span>
       <span id="exam-pastes">📋 Collages : 0</span>
     </div>
+    <div class="exam-pills-bar hidden" id="exam-pills-bar"></div>
     <div class="quiz-body" id="quiz-body"></div>
     <div class="quiz-footer" id="quiz-footer">
       <div id="quiz-score-banner" style="font-size:0.84rem;font-weight:bold;color:#facc15;">Choisis un test formatif ou déverrouille un sommatif.</div>
@@ -714,6 +836,20 @@
     <div class="quiz-footer">
       <div id="teacher-status" style="font-size:0.78rem;color:#7dd3fc;">Prêt.</div>
       <button class="btn-sec" onclick="refreshTeacherDashboard()">🔄 Actualiser</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== CONFIRMATION SOMMATIF MODAL ==================== -->
+<div id="exam-confirm-modal" class="modal-bg" role="dialog" aria-modal="true" style="z-index:2300;">
+  <div class="quiz-card" style="max-width:480px;">
+    <div class="quiz-header">
+      <h2 style="color:#facc15;font-size:1rem;">⚠️ Confirmer la soumission définitive</h2>
+    </div>
+    <div class="quiz-body" id="exam-confirm-body" style="font-size:0.84rem;line-height:1.5;"></div>
+    <div class="quiz-footer">
+      <button class="btn-sec" onclick="closeExamConfirmModal()">Revenir à l'examen</button>
+      <button class="btn-primary" style="width:auto;padding:8px 16px;margin:0;" onclick="confirmAndSubmitSommatif()">Envoyer définitivement</button>
     </div>
   </div>
 </div>
@@ -813,9 +949,27 @@ const SPRITES = {
 document.getElementById('auth-hero-svg').innerHTML = makeSVG(SPRITES.cosmo, 52);
 
 let sceneAnimTick = 0, sceneAnimTimer = null, sceneFlash = { color: null, until: 0 };
+let sceneConfetti = [];
 
 function triggerSceneFlash(col) {
   sceneFlash = { color: col, until: Date.now() + 450 };
+  renderSceneCanvas();
+}
+function triggerSceneConfetti(count = 28) {
+  if (!animsEnabled) return;
+  const cv = document.getElementById('scene-canvas');
+  const W = cv ? cv.width : 240, H = cv ? cv.height : 60;
+  const cols = ['#facc15', '#38bdf8', '#4ade80', '#c084fc', '#fb923c', '#f8fafc'];
+  for (let i = 0; i < count; i++) {
+    sceneConfetti.push({
+      x: Math.random() * W,
+      y: Math.random() * (H * 0.4),
+      vx: (Math.random() - 0.5) * 4,
+      vy: 1 + Math.random() * 2.5,
+      col: cols[i % cols.length],
+      life: 6 + Math.floor(Math.random() * 6)
+    });
+  }
   renderSceneCanvas();
 }
 
@@ -1084,6 +1238,15 @@ function renderSceneCanvas() {
     drawSpriteOnCtx(ctx, SPRITES.lyra, Math.floor(W * 0.48), Math.max(2, groundY - 12 * spScale + (tick % 2)), spScale, true);
   }
 
+  if (sceneConfetti.length > 0) {
+    for (let i = sceneConfetti.length - 1; i >= 0; i--) {
+      const p = sceneConfetti[i];
+      ctx.fillStyle = p.col;
+      ctx.fillRect(Math.floor(p.x), Math.floor(p.y), 2, 2);
+      p.x += p.vx; p.y += p.vy; p.life--;
+      if (p.life <= 0 || p.y > H) sceneConfetti.splice(i, 1);
+    }
+  }
   if (sceneFlash.color && Date.now() < sceneFlash.until) {
     ctx.fillStyle = sceneFlash.color;
     ctx.fillRect(0, 0, W, H);
@@ -1101,9 +1264,12 @@ function startSceneAnimator() {
 // ============================================================================
 // 2. SYNTHÉTISEUR CHIPTUNE ORIGINAL SUPER C# (11 NOUVEAUX THÈMES 4 PISTES)
 // ============================================================================
+function safeGetStorage(key, fallback = null) {
+  try { const v = localStorage.getItem(key); return v !== null ? v : fallback; } catch(e) { return fallback; }
+}
 let audioCtx = null, masterGain = null, musicFilter = null;
-let musicMode = Number(localStorage.getItem('super_csharp_music_mode') ?? 0), musicTimer = null, currentTheme = 'orbit', stepIdx = 0, loopCount = 0, jukeboxForced = null;
-let animsEnabled = localStorage.getItem('super_csharp_anims') !== '0' && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+let musicMode = Number(safeGetStorage('super_csharp_music_mode', '0')) > 0 ? 1 : 0, musicTimer = null, currentTheme = 'orbit', stepIdx = 0, loopCount = 0, jukeboxForced = null;
+let animsEnabled = safeGetStorage('super_csharp_anims', '1') !== '0' && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 const N = {
   _:0,
@@ -1305,7 +1471,42 @@ function initAudio() {
   }
   if (audioCtx.state === 'suspended') audioCtx.resume();
 }
-function updateMasterVolume() { if (masterGain) masterGain.gain.value = musicMode === 2 ? 0.80 : (musicMode === 1 ? 0.32 : 0); }
+let customVolumePct = Math.max(0, Math.min(100, Number(safeGetStorage('super_csharp_vol_pct', '35')) || 0));
+function syncAudioControlsUI() {
+  const sl = document.getElementById('vol-slider');
+  const lbl = document.getElementById('vol-label');
+  const animBtn = document.getElementById('btn-anim-toggle');
+  if (sl) sl.value = String(customVolumePct);
+  if (lbl) lbl.textContent = customVolumePct + '%';
+  if (animBtn) animBtn.textContent = animsEnabled ? '✨ Anim ON' : '⏸ Anim OFF';
+  updateMusicButtonLabel();
+}
+function updateMasterVolume() {
+  if (!masterGain) return;
+  if (musicMode === 0) { masterGain.gain.value = 0; return; }
+  const v = Math.max(0, Math.min(100, customVolumePct)) / 100;
+  masterGain.gain.value = v * 0.85;
+}
+function setMusicVolumePct(val) {
+  customVolumePct = Math.max(0, Math.min(100, Number(val) || 0));
+  try { localStorage.setItem('super_csharp_vol_pct', String(customVolumePct)); } catch(e){}
+  const lbl = document.getElementById('vol-label');
+  if (lbl) lbl.textContent = customVolumePct + '%';
+  if (customVolumePct > 0 && musicMode === 0) {
+    musicMode = 1;
+    try { localStorage.setItem('super_csharp_music_mode', '1'); } catch(e){}
+    initAudio(); startMusicLoop();
+  }
+  updateMasterVolume(); updateMusicButtonLabel();
+}
+function enableClassroomQuietMode() {
+  musicMode = 0; animsEnabled = false;
+  if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+  try { localStorage.setItem('super_csharp_music_mode', '0'); localStorage.setItem('super_csharp_anims', '0'); } catch(e){}
+  updateMasterVolume(); syncAudioControlsUI();
+  closeTopbarMenu();
+  toast('🤫 Mode Classe silencieux activé (son + animations coupés).');
+}
 function playTone(freq, dur, type='square', vol=0.035, filtered=true) {
   if (musicMode === 0 || !audioCtx || !freq) return;
   const o = audioCtx.createOscillator(), g = audioCtx.createGain(), now = audioCtx.currentTime;
@@ -1352,7 +1553,7 @@ function playDrum(kind) {
 function updateMusicButtonLabel() {
   const th = THEMES[currentTheme] || THEMES.orbit, el = document.getElementById('btn-music');
   if (!el) return;
-  el.textContent = musicMode === 0 ? '♪ OFF' : (musicMode === 1 ? `♪ ${th.label} (DOUX)` : `♪ ${th.label} (FORT)`);
+  el.textContent = musicMode === 0 ? '♪ OFF' : `♪ ${th.label} (${customVolumePct}%)`;
 }
 function startMusicLoop() {
   if (musicTimer) clearInterval(musicTimer);
@@ -1391,8 +1592,16 @@ function setMusicTheme(theme) {
   currentTheme = theme; stepIdx = 0; loopCount = 0; startMusicLoop();
 }
 function toggleMusic() {
-  musicMode = (musicMode + 1) % 3; try { localStorage.setItem('super_csharp_music_mode', String(musicMode)); } catch(e){} updateMusicButtonLabel();
-  if (musicMode > 0) { initAudio(); updateMasterVolume(); startMusicLoop(); } else updateMasterVolume();
+  musicMode = musicMode === 0 ? 1 : 0;
+  try { localStorage.setItem('super_csharp_music_mode', String(musicMode)); } catch(e){}
+  updateMusicButtonLabel();
+  if (musicMode > 0) {
+    if (customVolumePct === 0) { customVolumePct = 35; syncAudioControlsUI(); }
+    initAudio(); updateMasterVolume(); startMusicLoop();
+  } else {
+    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+    updateMasterVolume();
+  }
 }
 function cycleJukebox() {
   const keys = Object.keys(THEMES);
@@ -1666,10 +1875,12 @@ function lintCSharp(rawCode, mission) {
   const warnings = [];
   const lines = code.split('\n');
 
-  // 1. Forbidden JS-isms (checked on comment/string-stripped code!)
+  // 1. Forbidden JS-isms & unsupported simulator constructs (P2-5)
   if (/\bconsole\.log\b/.test(code)) errors.push({ msg: "Erreur CS0103 : 'console.log' est du JavaScript ! Utilise 'Console.WriteLine(...)' en C#.", docId: 'imp_ns' });
   if (/\bfunction\s+[A-Za-z_]/.test(code)) errors.push({ msg: "Erreur CS1001 : Le mot-clé 'function' n'existe pas en C#. Utilise un type de retour (void, int, ...).", docId: 'imp_func' });
   if (/\blet\s+[A-Za-z_]/.test(code)) errors.push({ msg: "Erreur CS0246 : 'let' est du JavaScript ! Déclare un vrai type C# (int, double, string, bool...).", docId: 'imp_vars' });
+  if (/\btry\s*\{/.test(code)) errors.push({ msg: "Simulateur : les blocs 'try / catch' ne sont pas encore pris en charge par le simulateur local.", docId: mission.docId });
+  if (/@__STR_\d+__/.test(code)) errors.push({ msg: "Simulateur : les chaînes verbatim @\"...\" ne sont pas encore prises en charge. Utilise des guillemets classiques \"...\" avec \\\\.", docId: 'imp_ns' });
 
   // 2. Balanced braces / parens / brackets
   const stack = [];
@@ -1753,7 +1964,7 @@ function lintCSharp(rawCode, mission) {
     }
   }
 
-  // 4b. TEC-03: Check external access to private fields from another class
+  // 4b. TEC-03 (P0-2 & P0-4): Check external access to private fields (CS0122) & private set properties (CS0272)
   const privateMembersByClass = {};
   const pcRe = /\bclass\s+(\w+)[^{]*\{/g;
   let pcm;
@@ -1762,14 +1973,21 @@ function lintCSharp(rawCode, mission) {
     if (cl === -1) break;
     const body = code.slice(op + 1, cl);
     const privs = [];
+    const privSetProps = [];
     body.replace(/\bprivate\s+(?:readonly\s+)?[\w<>\[\],]+\s+(\w+)\s*[=;]/g, (_, fn) => { privs.push(fn); return ''; });
-    if (privs.length) privateMembersByClass[cn] = { privs, start: op, end: cl };
+    body.replace(/\b(?:public|protected)\s+(?:virtual\s+|override\s+)?(?:List<[^>]+>|[\w<>\[\],]+)\s+(\w+)\s*\{\s*get\s*;\s*private\s+set\s*;\s*\}/g, (_, pn) => { privSetProps.push(pn); return ''; });
+    if (privs.length || privSetProps.length) privateMembersByClass[cn] = { privs, privSetProps, start: op, end: cl };
   }
   for (const [cn, info] of Object.entries(privateMembersByClass)) {
     const outside = code.slice(0, info.start) + ' '.repeat(info.end - info.start) + code.slice(info.end);
     for (const pf of info.privs) {
-      if (new RegExp(`\.\s*${pf}\b`).test(outside)) {
+      if (new RegExp(`\\.\\s*${pf}\\b`).test(outside)) {
         errors.push({ msg: `Erreur CS0122 : '${cn}.${pf}' est inaccessible en raison de son niveau de protection (private).`, docId: 'poo_prop' });
+      }
+    }
+    for (const pp of (info.privSetProps || [])) {
+      if (new RegExp(`\\.\\s*${pp}\\s*=(?!=)`).test(outside)) {
+        errors.push({ msg: `Erreur CS0272 : La propriété '${cn}.${pp}' est en écriture privée (private set) et ne peut pas être modifiée de l'extérieur.`, docId: 'poo_prop' });
       }
     }
   }
@@ -1889,20 +2107,42 @@ function lintCSharp(rawCode, mission) {
   return { errors, warnings };
 }
 
-function transformClassBody(className, parentName, isAbstract, body, knownMembersByClass) {
+function splitTopLevelParams(str) {
+  const res = [];
+  let cur = '', sq = 0, ang = 0, par = 0;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === '[') sq++; else if (ch === ']') sq = Math.max(0, sq - 1);
+    else if (ch === '<') ang++; else if (ch === '>') ang = Math.max(0, ang - 1);
+    else if (ch === '(') par++; else if (ch === ')') par = Math.max(0, par - 1);
+    if (ch === ',' && sq === 0 && ang === 0 && par === 0) {
+      if (cur.trim()) res.push(cur.trim());
+      cur = '';
+    } else cur += ch;
+  }
+  if (cur.trim()) res.push(cur.trim());
+  return res;
+}
+
+function transformClassBody(className, parentName, isAbstract, body, knownMembersByClass, strings) {
   const members = new Set(knownMembersByClass[parentName] || []);
+  const readOnlyAutoProps = new Set();
   const ctors = [];
   let out = body;
 
-  // 1. Collect field names
-  out.replace(/\b(?:public|private|protected)\s+(?:readonly\s+)?(?:List<[^>]+>|[\w<>\[\],]+)\s+(\w+)\s*(?:=[^;]+)?;/g, (_, name) => {
+  // 1. Collect field names (with or without explicit access modifier — P2-5)
+  out.replace(/(?:^|[\n;{}])\s*(?:(?:public|private|protected)\s+)?(?:readonly\s+)?(?:List<[^>]+>|int|double|float|string|bool|char|[A-Z]\w*(?:\[\])?)\s+(\w+)\s*(?:=[^;]+)?;/g, (_, name) => {
     members.add(name); return _;
   });
 
-  // 2. Read-only or private-set auto-properties (P3: enforce read-only from outside!)
-  out = out.replace(/\b(?:public|protected)\s+(?:virtual\s+|override\s+)?(?:List<[^>]+>|[\w<>\[\],]+)\s+(\w+)\s*\{\s*get\s*;\s*(?:private\s+set\s*;)?\s*\}(?:\s*=\s*([^;]+);)?/g, (_, propName, initVal) => {
+  // 2. Read-only or private-set auto-properties (P0-4)
+  out = out.replace(/\b(?:public|protected)\s+(?:virtual\s+|override\s+)?(?:List<[^>]+>|[\w<>\[\],]+)\s+(\w+)\s*\{\s*get\s*;\s*(private\s+set\s*;)?\s*\}(?:\s*=\s*([^;]+);)?/g, (_, propName, hasPrivSet, initVal) => {
     members.add(propName);
     const init = initVal ? initVal.trim() : 'undefined';
+    if (hasPrivSet) {
+      return `__p_${propName} = ${init};\nget ${propName}() { return this.__p_${propName}; }\nset ${propName}(v) { this.__p_${propName} = v; }`;
+    }
+    readOnlyAutoProps.add(propName);
     return `__p_${propName} = ${init};\nget ${propName}() { return this.__p_${propName}; }`;
   });
 
@@ -1913,11 +2153,11 @@ function transformClassBody(className, parentName, isAbstract, body, knownMember
     return `${propName} = ${init};`;
   });
 
-  // 4. Expression-bodied METHODS: public Type Foo(params) => expr; (P4: distinguish from properties!)
+  // 4. Expression-bodied METHODS: public Type Foo(params) => expr; (P0-3 splitTopLevelParams)
   out = out.replace(/\b(?:public|protected|private)\s+(?:(?:static|virtual|override|new)\s+)*(?:List<[^>]+>|[\w<>\[\],]+)\s+(\w+)\s*\(([^)]*)\)\s*=>\s*([^;]+);/g, (full, mName, rawParams, expr) => {
     members.add(mName);
     const isStatic = /\bstatic\b/.test(full) ? 'static ' : '';
-    const pNames = rawParams.trim() ? rawParams.split(',').map(p => p.trim().split(/\s+/).pop()).join(', ') : '';
+    const pNames = rawParams.trim() ? splitTopLevelParams(rawParams).map(p => p.trim().split(/\s+/).pop()).join(', ') : '';
     return `${isStatic}${mName}(${pNames}) { return ${expr.trim()}; }`;
   });
 
@@ -1964,8 +2204,11 @@ function transformClassBody(className, parentName, isAbstract, body, knownMember
     const openIdx = m.index + m[0].length - 1, closeIdx = findMatchingBrace(out, openIdx);
     if (closeIdx === -1) break;
     const rawParams = m[1].trim(), chainKind = m[2] || null, chainArgs = m[3] || '';
-    const cBody = out.slice(openIdx + 1, closeIdx);
-    const paramNames = rawParams ? rawParams.split(',').map(p => p.trim().split(/\s+/).pop()) : [];
+    let cBody = out.slice(openIdx + 1, closeIdx);
+    for (const rop of readOnlyAutoProps) {
+      cBody = cBody.replace(new RegExp(`(?:this\\.)?\\b${rop}\\s*=(?!=)`, 'g'), `this.__p_${rop} =`);
+    }
+    const paramNames = rawParams ? splitTopLevelParams(rawParams).map(p => p.trim().split(/\s+/).pop()) : [];
     ctors.push({ paramNames, chainKind, chainArgs, body: cBody });
     result += out.slice(lastIdx, m.index);
     lastIdx = closeIdx + 1;
@@ -1976,19 +2219,24 @@ function transformClassBody(className, parentName, isAbstract, body, knownMember
   // 8. Strip abstract method declarations
   out = out.replace(/\b(?:public|protected)\s+abstract\s+[^;]+;/g, '');
 
-  // 9. Convert method signatures PRESERVING static (P4!)
+  // 9. Convert method signatures PRESERVING static (P0-3 splitTopLevelParams)
   out = out.replace(/\b(?:public|protected|private)\s+((?:(?:static|virtual|override|new)\s+)*)(?:List<[^>]+>|[\w<>\[\],]+)\s+(\w+)\s*\(([^)]*)\)\s*\{/g, (_, mods, mName, rawParams) => {
     members.add(mName);
     const isStatic = /\bstatic\b/.test(mods) ? 'static ' : '';
-    const pNames = rawParams.trim() ? rawParams.split(',').map(p => p.trim().split(/\s+/).pop()).join(', ') : '';
+    const pNames = rawParams.trim() ? splitTopLevelParams(rawParams).map(p => p.trim().split(/\s+/).pop()).join(', ') : '';
     return `${isStatic}${mName}(${pNames}) {`;
   });
 
-  // 10. Remaining field declarations
+  // 10. Remaining field declarations (with or without explicit modifier — P2-5)
   out = out.replace(/\b(?:public|private|protected)\s+(?:readonly\s+)?(List<[^>]+>|[\w<>\[\],]+)\s+(\w+)\s*(?:=\s*([^;]+))?;/g, (_, fType, fName, initVal) => {
     members.add(fName);
     const defVal = initVal ? initVal.trim() : (fType === 'string' ? 'null' : (fType === 'bool' ? 'false' : (/^(int|double|float)$/.test(fType) ? '0' : 'null')));
     return `${fName} = ${defVal};`;
+  });
+  out = out.replace(/(^|\n)([ \t]*)(?:readonly\s+)?(List<[^>]+>|int|double|float|string|bool|char)\s+(\w+)\s*(?:=\s*([^;]+))?;/g, (full, pre, ind, fType, fName, initVal) => {
+    members.add(fName);
+    const defVal = initVal ? initVal.trim() : (fType === 'string' ? 'null' : (fType === 'bool' ? 'false' : (/^(int|double|float)$/.test(fType) ? '0' : 'null')));
+    return `${pre}${ind}${fName} = ${defVal};`;
   });
 
   // 11. Build unified JS constructor(s) + abstract guard (P7!)
@@ -2032,20 +2280,42 @@ function transformClassBody(className, parentName, isAbstract, body, knownMember
         blockRe.lastIndex = l2;
         continue;
       }
-      const params = new Set(bm[3].split(',').map(p => p.trim().replace(/^\.\.\./, '')).filter(Boolean));
+      const params = new Set(splitTopLevelParams(bm[3]).map(p => p.trim().replace(/^\.\.\./, '')).filter(Boolean));
       let mBody = combined.slice(openIdx + 1, closeIdx);
       mBody.replace(/\b(?:int|double|float|string|bool|char|var|let|List<[^>]+>|[\w]+\[\]?)\s+(\w+)/g, (_, v) => { params.add(v); return _; });
-      mBody = mBody.replace(/(?<!\.)\b([A-Za-z_]\w*)\b(?!\s*:)/g, (match, id, offset, full) => {
+      const prefixMembers = (text) => text.replace(/(?<!\.)\b([A-Za-z_]\w*)\b/g, (match, id, offset, full) => {
         if (!memberSet.has(id) || params.has(id)) return match;
-        const prev = full.slice(Math.max(0, offset - 5), offset);
+        const prev = full.slice(Math.max(0, offset - 12), offset);
         if (/\bnew\s+$/.test(prev) || /\.\s*$/.test(prev)) return match;
+        const after = full.slice(offset + match.length);
+        if (/^\s*:(?!:)/.test(after)) {
+          if (/\bcase\s+$/.test(prev)) return match;
+          if (!/\?[^?:]*$/.test(full.slice(0, offset)) && /[({,]\s*$/.test(prev)) return match;
+        }
         return 'this.' + id;
       });
+      mBody = prefixMembers(mBody);
+      if (strings) {
+        mBody = mBody.replace(/__STR_(\d+)__/g, (tok, idxStr) => {
+          const idx = parseInt(idxStr, 10);
+          const raw = strings[idx];
+          if (!raw || !raw.startsWith('$"')) return tok;
+          const updated = raw.replace(/\{([^}:]+)(:[^}]+)?\}/g, (_, expr, fmt) => '{' + prefixMembers(expr) + (fmt || '') + '}');
+          if (updated === raw) return tok;
+          const newIdx = strings.length;
+          strings.push(updated);
+          return `__STR_${newIdx}__`;
+        });
+      }
       res2 += combined.slice(l2, openIdx + 1) + mBody + '}';
       l2 = closeIdx + 1;
       blockRe.lastIndex = l2;
     }
     combined = res2 + combined.slice(l2);
+  }
+  // P2-5: Bridge JS string concatenation ("x" + obj) to C# ToString()
+  if (/\bToString\s*\(\s*\)\s*\{/.test(combined) && !/\btoString\s*\(\s*\)\s*\{/.test(combined)) {
+    combined += '\ntoString() { return this.ToString(); }\n';
   }
   return combined;
 }
@@ -2054,9 +2324,26 @@ function transpileCSharpToJS(rawCode) {
   const { code: masked, strings } = maskLiteralsAndComments(rawCode);
   let js = masked;
 
-  // Track integer variable names for true C# integer division (Page 2 #1!)
+  // Track integer & char variable names (P2-5: supports multiple declarations like int a = 7, b = 2;)
   const intVars = new Set();
+  const charVars = new Set();
+  js.replace(/\b(?:const\s+)?int\s+([^;()]+);/g, (_, declList) => {
+    declList.split(',').forEach(part => {
+      const m = part.trim().match(/^(\w+)/);
+      if (m) intVars.add(m[1]);
+    });
+    return _;
+  });
   js.replace(/\bint\s+(\w+)\b/g, (_, v) => { intVars.add(v); return _; });
+  js.replace(/\bchar\s+([^;()]+);/g, (_, declList) => {
+    declList.split(',').forEach(part => {
+      const m = part.trim().match(/^(\w+)/);
+      if (m) charVars.add(m[1]);
+    });
+    return _;
+  });
+  // P2-5: const primitive declarations -> strip const keyword before C# type so normal variable rule turns it into let
+  js = js.replace(/\bconst\s+(?=(?:int|double|float|string|bool|char)\b)/g, '');
 
   // 1. Remove using statements
   js = js.replace(/\busing\s+[\w.]+\s*;/g, '');
@@ -2126,7 +2413,7 @@ function transpileCSharpToJS(rawCode) {
       resC += js.slice(lastC, cm.index) + '\n' + cBody + '\n';
     } else {
       classNames.add(cName);
-      const tBody = transformClassBody(cName, realParent, isAbs, cBody, knownMembersByClass);
+      const tBody = transformClassBody(cName, realParent, isAbs, cBody, knownMembersByClass, strings);
       const ext = realParent ? ` extends ${realParent}` : '';
       resC += js.slice(lastC, cm.index) + `class ${cName}${ext} {\n${tBody}\n}`;
     }
@@ -2135,8 +2422,10 @@ function transpileCSharpToJS(rawCode) {
   }
   js = resC + js.slice(lastC);
 
-  // 6. Static methods (including ref & out)
+  // 6. Static methods (including ref, out & arity overloading!)
   const staticRe = /\b(?:public\s+|private\s+)?static\s+(?:List<[^>]+>|[\w<>\[\],]+)\s+(\w+)\s*\(([^)]*)\)\s*\{/g;
+  const staticDecls = [];
+  const staticCounts = {};
   let fm, resF = '', lastF = 0;
   while ((fm = staticRe.exec(js)) !== null) {
     const fnName = fm[1], rawParams = fm[2].trim();
@@ -2144,7 +2433,7 @@ function transpileCSharpToJS(rawCode) {
     if (closeIdx === -1) break;
     let fBody = js.slice(openIdx + 1, closeIdx);
     const refParams = [];
-    const jsParams = rawParams ? rawParams.split(',').map(p => {
+    const jsParams = rawParams ? splitTopLevelParams(rawParams).map(p => {
       const parts = p.trim().split(/\s+/);
       const isRefOut = parts[0] === 'ref' || parts[0] === 'out';
       const pName = parts[parts.length - 1];
@@ -2154,11 +2443,28 @@ function transpileCSharpToJS(rawCode) {
     for (const rp of refParams) {
       fBody = fBody.replace(new RegExp(`(?<!\\.)\\b${rp}\\b`, 'g'), `${rp}.v`);
     }
-    resF += js.slice(lastF, fm.index) + `function ${fnName}(${jsParams.join(', ')}) {${fBody}}`;
-    lastF = closeIdx + 1;
-    staticRe.lastIndex = lastF;
+    staticCounts[fnName] = (staticCounts[fnName] || 0) + 1;
+    staticDecls.push({ fnName, jsParams, fBody, start: fm.index, end: closeIdx + 1 });
+    staticRe.lastIndex = closeIdx + 1;
+  }
+  const overloadedDispatch = {};
+  for (const d of staticDecls) {
+    resF += js.slice(lastF, d.start);
+    if (staticCounts[d.fnName] > 1) {
+      const alias = `__ov_${d.fnName}_${d.jsParams.length}`;
+      if (!overloadedDispatch[d.fnName]) overloadedDispatch[d.fnName] = [];
+      overloadedDispatch[d.fnName].push({ arity: d.jsParams.length, alias });
+      resF += `function ${alias}(${d.jsParams.join(', ')}) {${d.fBody}}`;
+    } else {
+      resF += `function ${d.fnName}(${d.jsParams.join(', ')}) {${d.fBody}}`;
+    }
+    lastF = d.end;
   }
   js = resF + js.slice(lastF);
+  for (const [fnName, variants] of Object.entries(overloadedDispatch)) {
+    const cases = variants.map(v => `if (__args.length === ${v.arity}) return ${v.alias}(...__args);`).join(' ');
+    js += `\nfunction ${fnName}(...__args) { ${cases} throw new Error("Aucune surcharge de ${fnName} avec " + __args.length + " argument(s)."); }\n`;
+  }
 
   // 7. Call-site ref / out argument boxing
   js = js.replace(/\b(?:ref|out)\s+([A-Za-z_]\w*(?:\[[^\]]+\]|\.[A-Za-z_]\w*)*)/g, (_, expr) => {
@@ -2176,6 +2482,7 @@ function transpileCSharpToJS(rawCode) {
   js = js.replace(/\bnew\s+string\s*\[\s*([^\]]+)\s*\]/g, '__csArr(new Array($1).fill(null))');
   js = js.replace(/\bnew\s+bool\s*\[\s*([^\]]+)\s*\]/g, '__csArr(new Array($1).fill(false))');
   js = js.replace(/\bnew\s+([A-Z]\w*)\s*\[\s*([^\]]+)\s*\]/g, '__csArr(new Array($2).fill(null))');
+  js = js.replace(/\bnew\s+List\s*<[^>]+>\s*(?:\(\s*\))?\s*\{([^}]*)\}/g, '[$1]');
   js = js.replace(/\bnew\s+List\s*<[^>]+>\s*\(\s*\)/g, '[]');
   js = js.replace(/\bnew\s+(?:int|double|string|bool|char)\s*\[\s*\]\s*\{([^}]+)\}/g, '__csArr([$1])');
   js = js.replace(/\b(?:int|double|string|bool)\s*\[\s*,\s*\]\s+(\w+)\s*=\s*\{(\s*\{[\s\S]*?\}\s*)\}\s*;/g, (_, name, inner) => {
@@ -2197,8 +2504,9 @@ function transpileCSharpToJS(rawCode) {
     js = js.replace(new RegExp(`\\b${sName}\\s+(\\w+)\\s*=\\s*(\\w+)\\s*;`, 'g'), `let $1 = __cloneStruct($2);`);
   }
 
-  // 11. Variable declarations
-  js = js.replace(/\b(?:List<[^>]+>|(?:int|double|float|string|bool|char)\s*\[(?:,)?\]|int|double|float|string|bool|char|var)\s+(\w+)/g, 'let $1');
+  // 11. Variable declarations (incl. long, decimal) & numeric suffixes (3.5f, 2.5m, 100L)
+  js = js.replace(/\b(?:List<[^>]+>|(?:int|long|double|float|decimal|string|bool|char)\s*\[(?:,)?\]|int|long|double|float|decimal|string|bool|char|var)\s+(\w+)/g, 'let $1');
+  js = js.replace(/\b(\d+(?:\.\d+)?)[fFmMdDlL]\b/g, '$1');
   for (const cName of [...classNames, ...structNames, ...ifaceNames]) {
     js = js.replace(new RegExp(`\\b${cName}(?:\\[\\])?\\s+(\\w+)(?=\\s*[=;])`, 'g'), 'let $1');
   }
@@ -2227,16 +2535,36 @@ function transpileCSharpToJS(rawCode) {
       return full;
     });
   } while (js !== prevDivJs);
-  // TEC-11: 32-bit signed int wrap-around on ++ / -- for int variables
+  // TEC-11 (P0-1 FIXED): 32-bit signed int wrap-around on ++ / -- for int variables
   for (const iv of intVars) {
-    js = js.replace(new RegExp(`(?<!\.)\b${iv}\s*\+\+`, 'g'), `(${iv} = (${iv} + 1) | 0)`);
-    js = js.replace(new RegExp(`(?<!\.)\b${iv}\s*--`, 'g'), `(${iv} = (${iv} - 1) | 0)`);
+    js = js.replace(new RegExp(`(?<!\\.)\\b${iv}\\s*\\+\\+`, 'g'), `(${iv} = (${iv} + 1) | 0)`);
+    js = js.replace(new RegExp(`(?<!\\.)\\b${iv}\\s*--`, 'g'), `(${iv} = (${iv} - 1) | 0)`);
   }
+  // P2-5: char++ / char-- and char literal arithmetic ('A' + 1 => 66)
+  for (const cv of charVars) {
+    js = js.replace(new RegExp(`(?<!\\.)\\b${cv}\\s*\\+\\+`, 'g'), `(${cv} = String.fromCharCode(${cv}.charCodeAt(0) + 1))`);
+    js = js.replace(new RegExp(`(?<!\\.)\\b${cv}\\s*--`, 'g'), `(${cv} = String.fromCharCode(${cv}.charCodeAt(0) - 1))`);
+  }
+  js = js.replace(/__STR_(\d+)__\s*([+-])\s*(\d+|\w+)/g, (full, idxStr, op, rhs) => {
+    const raw = strings[parseInt(idxStr, 10)] || '';
+    if (raw.startsWith("'") && raw.endsWith("'") && raw.length === 3) {
+      return `(${raw.charCodeAt(1)} ${op} ${rhs})`;
+    }
+    return full;
+  });
+  // P2-5: 'x is Type' operator
+  js = js.replace(/\b([A-Za-z_]\w*)\s+is\s+([A-Z]\w*)\b/g, '($1 instanceof $2)');
 
   // 14. Built-ins (NO Object.prototype mutation! A06 fixed!)
+  js = js.replace(/\bint\.MaxValue\b/g, '2147483647');
+  js = js.replace(/\bint\.MinValue\b/g, '-2147483648');
   js = js.replace(/\bConsole\.WriteLine\s*\(/g, '__println(');
   js = js.replace(/\bConsole\.Write\s*\(/g, '__print(');
   js = js.replace(/\bint\.Parse\s*\(/g, '__csParseInt(');
+  js = js.replace(/\bConvert\.ToInt32\s*\(/g, '__csParseInt(');
+  js = js.replace(/\bstring\.Join\s*\(/g, '__csJoin(');
+  js = js.replace(/\bstring\.Format\s*\(/g, '__csStringFormat(');
+  js = js.replace(/\bArray\.Sort\s*\(/g, '__csSort(');
   js = js.replace(/\bdouble\.Parse\s*\(/g, '__csParseDouble(');
   js = js.replace(/\bMath\.Round\s*\(/g, '__csRound(');
   js = js.replace(/\bMath\.Sqrt\b/g, 'Math.sqrt');
@@ -2318,6 +2646,18 @@ function buildIsolatedWorkerSource() {
               if (typeof v === "object" && typeof v.ToString === "function") return v.ToString();
               return String(v);
             }
+            function __csJoin(sep, arr) { return Array.isArray(arr) ? arr.map(__csFmt).join(sep) : ""; }
+            function __csStringFormat(fmt, ...args) {
+              return String(fmt).replace(/\{(\d+)(?::([^}]+))?\}/g, (_, i, spec) => {
+                const v = args[Number(i)];
+                return spec ? __csFmtSpec(v, spec) : __csFmt(v);
+              });
+            }
+            function __csSort(arr) { if (Array.isArray(arr)) arr.sort((a, b) => (typeof a === "number" && typeof b === "number") ? a - b : String(a).localeCompare(String(b))); }
+            if (!Number.prototype.ToString) Object.defineProperty(Number.prototype, "ToString", { value: function(spec) { return spec ? __csFmtSpec(this.valueOf(), spec) : __csFmt(this.valueOf()); }, configurable: true });
+            if (!Boolean.prototype.ToString) Object.defineProperty(Boolean.prototype, "ToString", { value: function() { return __csFmt(this.valueOf()); }, configurable: true });
+            if (!String.prototype.Substring) Object.defineProperty(String.prototype, "Substring", { value: function(start, len) { return len === undefined ? this.slice(start) : this.slice(start, start + len); }, configurable: true });
+            if (!String.prototype.IndexOf) Object.defineProperty(String.prototype, "IndexOf", { value: function(sub) { return this.indexOf(sub); }, configurable: true });
             function __println(v = "") {
               const s = __buf + __csFmt(v);
               __buf = "";
@@ -2404,15 +2744,27 @@ function buildIsolatedWorkerSource() {
           \`);
           const res = runOne(t);
           lastLogs = res.logs;
-          testResults.push({ label: t.label, pass: res.pass, detail: res.pass ? "OK" : (t.failMsg || "Résultat inattendu") });
+          let failDetail = t.failMsg || "Résultat inattendu";
+          if (!res.pass && !t.failMsg && /__lines/.test(t.assert || "")) {
+            const got = res.logs.length ? res.logs.join(" | ") : "(aucune sortie)";
+            failDetail = "Résultat inattendu — Sortie obtenue : " + got;
+          }
+          testResults.push({ label: t.label, pass: res.pass, detail: res.pass ? "OK" : failDetail });
           if (!res.pass) allPassed = false;
         } catch (err) {
           allPassed = false;
           const m = String(err && err.message ? err.message : err);
           const isLoop = m.includes("BOUCLE_INFINIE") || m.includes("Maximum call stack");
-          const detail = m.includes("BOUCLE_INFINIE")
-            ? "BOUCLE INFINIE DÉTECTÉE (> 60 000 itérations) ! Vérifie ta condition d'arrêt."
-            : (m.includes("SORTIE_TROP_GRANDE") ? "Sortie console trop volumineuse (> 500 lignes / 32 Ko)." : "Erreur à l'exécution : " + m);
+          let detail;
+          if (m.includes("BOUCLE_INFINIE")) {
+            detail = "BOUCLE INFINIE DÉTECTÉE (> 60 000 itérations) ! Vérifie ta condition d'arrêt.";
+          } else if (m.includes("SORTIE_TROP_GRANDE")) {
+            detail = "Sortie console trop volumineuse (> 500 lignes / 32 Ko).";
+          } else if (/Unexpected token|Unexpected identifier|Unexpected number|is not defined|is not a function|missing \)/i.test(m)) {
+            detail = "Erreur du simulateur (syntaxe ou méthode C# non reconnue) : " + m;
+          } else {
+            detail = "Erreur à l'exécution : " + m;
+          }
           testResults.push({ label: t.label, pass: false, detail, infiniteLoop: isLoop });
         }
       }
@@ -2530,6 +2882,7 @@ async function executeCSharpMissionAsync(rawCode, mission, onDone) {
     onDone({ ok: false, perfect: false, compilerError: "Impossible de démarrer le moteur d'exécution : " + e.message, docId: mission.docId, logs: [], testResults: [] });
   }
 }
+
 // ============================================================================
 // 7. MISSIONS IMPÉRATIF (10 SECTEURS x 5 MISSIONS + 3 VOIE ASTRALE = 53)
 // ============================================================================
@@ -3214,6 +3567,7 @@ const MISSIONS_IMP = [
 ];
 
 // ============================================================================
+
 // ============================================================================
 // 8. MISSIONS POO ONLY (8 SECTEURS x 5 MISSIONS + 2 VOIE ASTRALE = 42)
 // ============================================================================
@@ -3745,8 +4099,53 @@ function closeModalById(id) {
     try { window._lastFocusEl.focus(); } catch(e){}
   }
 }
+function toggleTopbarMenu(ev) {
+  if (ev) ev.stopPropagation();
+  const dd = document.getElementById('topbar-dropdown');
+  const btn = document.getElementById('btn-topbar-menu');
+  if (!dd) return;
+  const open = dd.classList.toggle('open');
+  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function closeTopbarMenu() {
+  const dd = document.getElementById('topbar-dropdown');
+  const btn = document.getElementById('btn-topbar-menu');
+  if (dd) dd.classList.remove('open');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.topbar-menu-wrap')) closeTopbarMenu();
+});
+function toggleScanlines() {
+  const on = document.body.classList.toggle('scanlines-on');
+  try { localStorage.setItem('super_csharp_scanlines', on ? '1' : '0'); } catch(e){}
+  const btn = document.getElementById('btn-scanlines-toggle');
+  if (btn) btn.textContent = on ? '📺 Scanlines ON' : '📺 Scanlines OFF';
+}
+// P1-2 & UX: Unified Escape + Ctrl+K (quick Doc search)
 document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    if (state && (!activeEval || activeEval.kind !== 'sommatif')) {
+      e.preventDefault();
+      switchSideTab('doc');
+      const inp = document.getElementById('doc-search-inp');
+      if (inp) { inp.focus(); inp.select(); }
+    }
+    return;
+  }
   if (e.key === 'Escape') {
+    closeTopbarMenu();
+    const confirmModal = document.getElementById('exam-confirm-modal');
+    if (confirmModal && confirmModal.style.display === 'flex') { closeExamConfirmModal(); return; }
+    const qm = document.getElementById('quiz-modal');
+    if (qm && qm.style.display === 'flex') {
+      if (typeof activeEval !== 'undefined' && activeEval && activeEval.kind === 'sommatif') {
+        e.preventDefault();
+        return;
+      }
+      closeEvalModal();
+      return;
+    }
     ['teacher-modal', 'card-modal', 'vault-modal', 'diploma-modal'].forEach(id => {
       const el = document.getElementById(id);
       if (el && el.style.display === 'flex') closeModalById(id);
@@ -3889,6 +4288,7 @@ function makeNewCampState(camp) {
     errors: {},       // missionId -> count
     drafts: {},       // missionId -> current draft string
     bestCode: {},     // missionId -> last certified passing code (A13)
+    hintTiers: {},    // missionId -> unlocked hint tier (0..3)
     cards: starterCard,
     crystals: 0,      // per-campaign crystals (A14)
     bossDmg: 0,       // damage taken in final sector (A17)
@@ -3908,6 +4308,8 @@ function makeNewState(fname, lname, cls, passSalt, passHash) {
     fname, lname, cls: cls || '', passSalt, passHash,
     activeCamp: 'imp',
     hp: 3, maxHp: 3, score: 0, coins: 30,
+    streak: 0, bestStreak: 0, lastLevel: 1,
+    daily: null,
     notes: '', theme: 'default',
     shop: { jukebox: false, cyber: false, buys: 0, crystalImpBought: false, crystalPooBought: false },
     camp: { imp: makeNewCampState('imp'), poo: makeNewCampState('poo') }
@@ -3931,13 +4333,21 @@ function setSaveIndicator(saved, errMsg = null) {
   else { el.textContent = '✎ Modifié...'; el.style.color = '#facc15'; }
 }
 
+let lastCloudSyncFail = false;
+function retryCloudSyncIfNeeded() {
+  if (lastCloudSyncFail && APPS_SCRIPT_URL && state && state.studentCode) {
+    toast("☁️ Nouvelle tentative de synchronisation...");
+    uploadToTeacherServer(true, false);
+  }
+}
 function saveState() {
   if (!state) return false;
   state.updatedAt = new Date().toISOString();
   try {
-    localStorage.setItem(getStorageKey(state.fname, state.lname, state.cls), JSON.stringify(state));
+    const { studentCode: _sc, ...toPersist } = state; // P1-6: never store studentCode in localStorage
+    localStorage.setItem(getStorageKey(state.fname, state.lname, state.cls), JSON.stringify(toPersist));
     syncStateToFirebase(false);
-    setSaveIndicator(true);
+    if (!lastCloudSyncFail) setSaveIndicator(true);
     return true;
   } catch (e) {
     setSaveIndicator(false, 'Stockage bloqué (.json conseillé)');
@@ -3959,16 +4369,20 @@ function validateAndMigrateSave(raw) {
   if (!raw || typeof raw !== 'object') return null;
   if (typeof raw.fname !== 'string' || !raw.fname.trim()) return null;
   if (typeof raw.lname !== 'string' || !raw.lname.trim()) return null;
-  if (typeof raw.passHash !== 'string' || !raw.passHash) return null;
   if (!raw.camp || typeof raw.camp !== 'object') return null;
 
   const migrated = JSON.parse(JSON.stringify(raw));
+  migrated.passHash = typeof raw.passHash === 'string' ? raw.passHash : '';
+  delete migrated.studentCode;
   migrated.cls = typeof migrated.cls === 'string' ? migrated.cls : '';
   migrated.activeCamp = migrated.activeCamp === 'poo' ? 'poo' : 'imp';
   migrated.hp = Math.max(1, Math.min(5, Number(migrated.hp) || 3));
   migrated.maxHp = Math.max(3, Math.min(5, Number(migrated.maxHp) || 3));
   migrated.score = Math.max(0, Number(migrated.score) || 0);
   migrated.coins = Math.max(0, Number(migrated.coins) || 0);
+  migrated.streak = Math.max(0, Number(migrated.streak) || 0);
+  migrated.bestStreak = Math.max(migrated.streak, Number(migrated.bestStreak) || 0);
+  migrated.lastLevel = Math.max(1, Number(migrated.lastLevel) || 1);
   migrated.notes = typeof migrated.notes === 'string' ? migrated.notes : '';
   migrated.theme = ['default','gb','amber','lava','cyber'].includes(migrated.theme) ? migrated.theme : 'default';
   if (!migrated.shop || typeof migrated.shop !== 'object') migrated.shop = { jukebox:false, cyber:false, buys:0, crystalImpBought:false, crystalPooBought:false };
@@ -3981,6 +4395,7 @@ function validateAndMigrateSave(raw) {
     cur.errors = (cur.errors && typeof cur.errors === 'object') ? cur.errors : {};
     cur.drafts = (cur.drafts && typeof cur.drafts === 'object') ? cur.drafts : {};
     cur.bestCode = (cur.bestCode && typeof cur.bestCode === 'object') ? cur.bestCode : {};
+    cur.hintTiers = (cur.hintTiers && typeof cur.hintTiers === 'object') ? cur.hintTiers : {};
     cur.cards = (cur.cards && typeof cur.cards === 'object') ? cur.cards : def.cards;
     cur.crystals = Number.isFinite(cur.crystals) ? Math.max(0, cur.crystals) : (c === 'imp' ? Math.max(0, Number(migrated.crystals) || 0) : 0);
     cur.bossDmg = Math.max(0, Number(cur.bossDmg) || 0);
@@ -4070,6 +4485,18 @@ async function handleAuth() {
       } else {
         loaded = cloudLoaded || localLoaded;
       }
+      if (pendingImportData) {
+        const sameName = pendingImportData.fname.trim().toLowerCase() === fname.trim().toLowerCase()
+          && pendingImportData.lname.trim().toLowerCase() === lname.trim().toLowerCase();
+        const sameCls = !pendingImportData.cls || !cls || pendingImportData.cls.trim().toLowerCase() === cls.trim().toLowerCase();
+        if (!sameName || !sameCls) {
+          throw new Error(`Le fichier importé appartient à ${pendingImportData.fname} ${pendingImportData.lname}, pas à ${fname} ${lname}.`);
+        }
+        const tImp = Date.parse(pendingImportData.updatedAt || 0) || 0;
+        const tCur = loaded ? (Date.parse(loaded.updatedAt || 0) || 0) : 0;
+        loaded = (!loaded || tImp >= tCur) ? pendingImportData : loaded;
+        cancelPendingImport();
+      }
       if (loaded) {
         state = loaded;
         state.fname = fname; state.lname = lname; state.cls = cls;
@@ -4114,11 +4541,17 @@ async function handleAuth() {
   const legacyKey = getLegacyStorageKey(fname, lname);
 
   if (pendingImportData) {
+    const passOk = !pendingImportData.passHash || verifyPassword(pendingImportData, pass);
     if (pendingImportData.fname.toLowerCase() !== fname.toLowerCase() ||
         pendingImportData.lname.toLowerCase() !== lname.toLowerCase() ||
-        !verifyPassword(pendingImportData, pass)) {
+        !passOk) {
       errEl.textContent = "ACCÈS REFUSÉ : Identifiants ou code différents du fichier importé.";
       return;
+    }
+    if (!pendingImportData.passHash) {
+      const salt = 'sc_' + Math.random().toString(36).slice(2, 10);
+      pendingImportData.passSalt = salt;
+      pendingImportData.passHash = saltedHash(pass, salt);
     }
     state = pendingImportData;
     cancelPendingImport();
@@ -4209,7 +4642,9 @@ async function handleAuth() {
 
 function exportSaveFile() {
   saveCurrentDraft(); saveState();
-  const safeExport = JSON.parse(JSON.stringify(state)); delete safeExport.passHash;
+  const safeExport = JSON.parse(JSON.stringify(state));
+  delete safeExport.passHash;
+  delete safeExport.studentCode; // P1-6: never include studentCode in export
   const blob = new Blob([JSON.stringify(safeExport, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a'); a.href = url; a.download = `SuperCSharp_${state.lname}_${state.fname}.json`; a.click();
@@ -4226,13 +4661,19 @@ function importSaveFile(ev, fromAuth) {
       if (!validated) throw new Error("Format invalide");
       pendingImportData = validated;
       if (!fromAuth) logout();
-      switchAuthTab('login');
-      document.getElementById('inp-fname').value = validated.fname;
-      document.getElementById('inp-lname').value = validated.lname;
-      document.getElementById('inp-class').value = validated.cls || '';
-      document.getElementById('inp-pass').value = '';
       document.getElementById('btn-cancel-import').classList.remove('hidden');
-      document.getElementById('auth-error').innerHTML = "<span style='color:#4ade80'>Fichier validé ! Entre ton code de partie puis clique sur REPRENDRE.</span>";
+      if (APPS_SCRIPT_URL) {
+        const codeInp = document.getElementById('inp-student-code');
+        if (codeInp) { codeInp.value = ''; codeInp.focus(); }
+        document.getElementById('auth-error').innerHTML = `<span style='color:#4ade80'>Fichier de ${escapeHTML(validated.fname)} ${escapeHTML(validated.lname)} prêt ! Entre ton code personnel élève pour fusionner.</span>`;
+      } else {
+        switchAuthTab('login');
+        document.getElementById('inp-fname').value = validated.fname;
+        document.getElementById('inp-lname').value = validated.lname;
+        document.getElementById('inp-class').value = validated.cls || '';
+        document.getElementById('inp-pass').value = '';
+        document.getElementById('auth-error').innerHTML = "<span style='color:#4ade80'>Fichier validé ! Entre ton code de partie puis clique sur REPRENDRE.</span>";
+      }
     } catch (e) { alert("Fichier de sauvegarde invalide, tronqué ou malformé."); }
   };
   reader.readAsText(file); ev.target.value = '';
@@ -4241,13 +4682,24 @@ function importSaveFile(ev, fromAuth) {
 function logout() {
   cancelRunningWorker();
   if (autosaveTimer) { clearTimeout(autosaveTimer); autosaveTimer = null; }
-  saveCurrentDraft(); saveState(); syncStateToFirebase(true); if (fbAuth) fbAuth.signOut().catch(()=>{}); fbUid = null; state = null; jukeboxForced = null;
+  if (state) {
+    saveCurrentDraft();
+    saveState();
+    if (APPS_SCRIPT_URL && state.studentCode) uploadToTeacherServer(true, false); // P1-7: flush on logout
+    syncStateToFirebase(true);
+  }
+  if (fbAuth) fbAuth.signOut().catch(()=>{});
+  fbUid = null; state = null; jukeboxForced = null; lastCloudSyncFail = false;
   if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
   if (sceneAnimTimer) { clearInterval(sceneAnimTimer); sceneAnimTimer = null; }
-  ['diploma-modal','quiz-modal','card-modal','vault-modal'].forEach(id => document.getElementById(id).style.display = 'none');
+  ['diploma-modal','quiz-modal','card-modal','vault-modal','exam-confirm-modal'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.style.display = 'none';
+  });
   document.getElementById('game-screen').style.display = 'none';
   document.getElementById('auth-screen').style.display = 'flex';
-  document.getElementById('inp-pass').value = '';
+  const passInp = document.getElementById('inp-pass'); if (passInp) passInp.value = '';
+  const codeInp = document.getElementById('inp-student-code'); if (codeInp) codeInp.value = ''; // P1-6
+  const errEl = document.getElementById('auth-error'); if (errEl) errEl.textContent = ''; // P1-6 & P3-2
 }
 
 // ============================================================================
@@ -4263,15 +4715,19 @@ function getCurrentMission() {
   const list = getMissionsList();
   return list.find(m => m.id === getCampState().currentMissionId) || list[0];
 }
-function getMainMissions() {
-  return getMissionsList().filter(m => !getSectorsList().find(s => s.id === m.sector).secret);
+function getMainMissions(camp = getCamp()) {
+  const mList = camp === 'imp' ? MISSIONS_IMP : MISSIONS_POO;
+  const sList = camp === 'imp' ? SECTORS_IMP : SECTORS_POO;
+  return mList.filter(m => !sList.find(s => s.id === m.sector).secret);
 }
-function getSecretMissions() {
-  return getMissionsList().filter(m => !!getSectorsList().find(s => s.id === m.sector).secret);
+function getSecretMissions(camp = getCamp()) {
+  const mList = camp === 'imp' ? MISSIONS_IMP : MISSIONS_POO;
+  const sList = camp === 'imp' ? SECTORS_IMP : SECTORS_POO;
+  return mList.filter(m => !!sList.find(s => s.id === m.sector).secret);
 }
-function isMainCampaignComplete() {
-  const cs = getCampState();
-  return getMainMissions().every(m => !!cs.done[m.id]);
+function isMainCampaignComplete(camp = getCamp()) {
+  const cs = state.camp[camp];
+  return getMainMissions(camp).every(m => !!cs.done[m.id]);
 }
 function getFinalSommatifScore(camp = getCamp()) {
   const cs = state.camp[camp];
@@ -4285,7 +4741,7 @@ function isDiplomaEligible(camp = getCamp()) {
   const somms = (EVALUATIONS_DB[camp] || []).filter(e => e.kind === 'sommatif');
   const allSommsOfficial = somms.length > 0 && somms.every(e => cs.evals && cs.evals[e.id] && cs.evals[e.id].official === true && cs.evals[e.id].best !== undefined);
   const score = getFinalSommatifScore(camp);
-  return isMainCampaignComplete() && allSommsOfficial && score !== undefined && score >= DIPLOMA_MIN_SCORE;
+  return isMainCampaignComplete(camp) && allSommsOfficial && score !== undefined && score >= DIPLOMA_MIN_SCORE;
 }
 
 function isMissionUnlocked(m) {
@@ -4314,23 +4770,114 @@ function switchCampaign(camp) {
   loadCurrentMissionIntoEditor();
   clearConsole();
   printConsole(`=== CAMPAGNE : ${camp === 'imp' ? '⚡ IMPÉRATIF (100 exercices + 3 ★)' : '🧬 POO ONLY (80 exercices + 2 ★)'} ===`, 'c-cyan c-bold');
+  saveState();
   updateAllUI();
+}
+
+
+// ============================================================================
+// 11b. MOTEUR DE GAMIFICATION (NIVEAUX XP, COMBO STREAK & QUÊTES DU JOUR)
+// ============================================================================
+const ACADEMY_RANKS = [
+  { lvl: 1, xp: 0,    title: 'Cadet' },
+  { lvl: 2, xp: 250,  title: 'Apprenti C#' },
+  { lvl: 3, xp: 600,  title: 'Pilote' },
+  { lvl: 4, xp: 1100, title: 'Ingénieur' },
+  { lvl: 5, xp: 1800, title: 'Capitaine' },
+  { lvl: 6, xp: 2700, title: 'Commandant' },
+  { lvl: 7, xp: 3800, title: 'Amiral C#' },
+  { lvl: 8, xp: 5200, title: 'Légende Auralis' }
+];
+function getLevelInfo(score) {
+  let cur = ACADEMY_RANKS[0], next = ACADEMY_RANKS[1];
+  for (let i = 0; i < ACADEMY_RANKS.length; i++) {
+    if (score >= ACADEMY_RANKS[i].xp) {
+      cur = ACADEMY_RANKS[i];
+      next = ACADEMY_RANKS[i + 1] || null;
+    }
+  }
+  const pct = next ? Math.min(100, Math.round(((score - cur.xp) / (next.xp - cur.xp)) * 100)) : 100;
+  return { cur, next, pct };
+}
+function getStreakMultiplier(streak) {
+  if (streak >= 5) return 2.0;
+  if (streak >= 3) return 1.5;
+  if (streak >= 2) return 1.2;
+  return 1.0;
+}
+function getLocalDateISO() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+function ensureDailyQuests() {
+  if (!state) return null;
+  const today = getLocalDateISO();
+  if (!state.daily || state.daily.date !== today) {
+    state.daily = {
+      date: today,
+      missions: 0,
+      shinies: 0,
+      maxStreak: 0,
+      claimed: { q1: false, q2: false, q3: false }
+    };
+  }
+  return state.daily;
+}
+function updateDailyProgress(isShinyNow, isFirstTime = true) {
+  const d = ensureDailyQuests();
+  if (!d) return;
+  if (isFirstTime) d.missions++;
+  if (isShinyNow) d.shinies++;
+  if ((state.streak || 0) > d.maxStreak) d.maxStreak = state.streak || 0;
+  const defs = [
+    { id: 'q1', ok: d.missions >= 3, reward: 30, label: '3 missions réussies' },
+    { id: 'q2', ok: d.shinies >= 1,  reward: 40, label: '1 code ★ SHINY' },
+    { id: 'q3', ok: d.maxStreak >= 3, reward: 50, label: 'Combo 🔥 x3 atteint' }
+  ];
+  for (const q of defs) {
+    if (q.ok && !d.claimed[q.id]) {
+      d.claimed[q.id] = true;
+      state.coins += q.reward;
+      state.score += 50;
+      sfx('coin');
+      toast(`🎯 QUÊTE DU JOUR VALIDÉE : ${q.label} (+${q.reward} cr) !`);
+    }
+  }
+}
+function checkLevelUp() {
+  if (!state) return;
+  const info = getLevelInfo(state.score);
+  if (info.cur.lvl > (state.lastLevel || 1)) {
+    state.lastLevel = info.cur.lvl;
+    state.coins += 35;
+    sfx('win');
+    triggerSceneConfetti(42);
+    toast(`🚀 LEVEL UP ! Niveau ${info.cur.lvl} — ${info.cur.title} (+35 cr) !`);
+  }
 }
 
 function launchGame() {
   initAudio();
   document.getElementById('auth-screen').style.display = 'none';
   document.getElementById('game-screen').style.display = 'flex';
-  document.body.className = state.theme === 'default' ? '' : 'theme-' + state.theme;
+  const scanOn = safeGetStorage('super_csharp_scanlines', '0') === '1';
+  document.body.className = (state.theme === 'default' ? '' : 'theme-' + state.theme) + (scanOn ? ' scanlines-on' : '');
+  const scanBtn = document.getElementById('btn-scanlines-toggle');
+  if (scanBtn) scanBtn.textContent = scanOn ? '📺 Scanlines ON' : '📺 Scanlines OFF';
+  if (safeGetStorage('super_csharp_scene_compact', '0') === '1') {
+    const sb = document.getElementById('scene-banner'), bt = document.getElementById('btn-scene-toggle');
+    if (sb && !sb.classList.contains('compact')) { sb.classList.add('compact'); if (bt) bt.textContent = '▼ Agrandir'; }
+  }
   document.getElementById('notes-area').value = state.notes || '';
   document.getElementById('btn-camp-imp').classList.toggle('active', getCamp() === 'imp');
   document.getElementById('btn-camp-poo').classList.toggle('active', getCamp() === 'poo');
+  syncAudioControlsUI();
   loadCurrentMissionIntoEditor();
   clearConsole();
   printConsole(`Bienvenue à bord, Cadet ${state.fname} ! Écris ton code C# puis appuie sur Ctrl+Entrée.`, 'c-cyan');
-  printConsole(`Objectif Diplôme : terminer toutes les missions principales + obtenir au moins ${DIPLOMA_MIN_SCORE}/20 au Test Formatif.`, 'c-muted');
+  printConsole(`Objectif Diplôme : terminer toutes les missions principales + réussir tous les Sommatifs (moyenne >= ${DIPLOMA_MIN_SCORE}/20).`, 'c-muted');
   startSceneAnimator();
-  startMusicLoop();
+  if (musicMode > 0) startMusicLoop();
   updateAllUI();
 }
 
@@ -4339,52 +4886,124 @@ function launchGame() {
 // ============================================================================
 const editorEl = document.getElementById('code-editor');
 const lineNumEl = document.getElementById('line-numbers');
+const highlightEl = document.getElementById('code-highlight');
 
+function highlightCSharpHTML(code) {
+  const esc = escapeHTML(code);
+  const tokens = [];
+  const keep = (html) => { const idx = tokens.length; tokens.push(html); return `\u0000T${idx}\u0000`; };
+  let out = esc
+    .replace(/\/\*[\s\S]*?\*\//g, m => keep(`<span class="hl-cmt">${m}</span>`))
+    .replace(/\/\/[^\n]*/g, m => keep(`<span class="hl-cmt">${m}</span>`))
+    .replace(/\$?&quot;(?:\\.|[^&]|&(?!quot;))*?&quot;/g, m => keep(`<span class="hl-str">${m}</span>`))
+    .replace(/&#39;(?:\\.|[^&]|&(?!#39;))*?&#39;/g, m => keep(`<span class="hl-str">${m}</span>`))
+    .replace(/\b(using|namespace|class|struct|interface|abstract|sealed|static|public|private|protected|virtual|override|readonly|const|new|return|if|else|switch|case|default|break|continue|for|foreach|in|while|do|ref|out|this|base|true|false|null|is|get|set|value)\b/g, '<span class="hl-kw">$1</span>')
+    .replace(/\b(void|int|double|float|string|bool|char|var|List|Console|Math|Convert|Array)\b/g, '<span class="hl-type">$1</span>')
+    .replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="hl-num">$1</span>');
+  out = out.replace(/\u0000T(\d+)\u0000/g, (_, i) => tokens[Number(i)]);
+  return out + (code.endsWith('\n') ? ' ' : '');
+}
+
+let editorErrorLine = null;
+function insertEditorText(text, selStart, selEnd) {
+  editorEl.focus();
+  editorEl.setSelectionRange(selStart, selEnd);
+  let ok = false;
+  try { ok = document.execCommand('insertText', false, text); } catch(e) { ok = false; }
+  if (!ok) editorEl.setRangeText(text, selStart, selEnd, 'end');
+}
 function updateLineNumbers() {
   const count = editorEl.value.split('\n').length;
-  let txt = '';
-  for (let i = 1; i <= count; i++) txt += i + '\n';
-  lineNumEl.textContent = txt;
+  let html = '';
+  for (let i = 1; i <= count; i++) {
+    html += (editorErrorLine === i) ? `<span class="ln-err">${i}</span>\n` : `${i}\n`;
+  }
+  lineNumEl.innerHTML = html;
+  if (highlightEl) highlightEl.innerHTML = highlightCSharpHTML(editorEl.value);
 }
-editorEl.addEventListener('input', () => { updateLineNumbers(); saveCurrentDraft(); scheduleAutosave(); });
-editorEl.addEventListener('scroll', () => { lineNumEl.scrollTop = editorEl.scrollTop; });
+function jumpToEditorLine(lineNo) {
+  const lines = editorEl.value.split('\n');
+  const target = Math.max(1, Math.min(lines.length, lineNo));
+  let pos = 0;
+  for (let i = 0; i < target - 1; i++) pos += lines[i].length + 1;
+  editorEl.focus();
+  editorEl.selectionStart = pos;
+  editorEl.selectionEnd = pos + (lines[target - 1] || '').length;
+  const lineH = parseFloat(getComputedStyle(editorEl).lineHeight) || 20;
+  editorEl.scrollTop = Math.max(0, (target - 4) * lineH);
+  lineNumEl.scrollTop = editorEl.scrollTop;
+  if (highlightEl) { highlightEl.scrollTop = editorEl.scrollTop; highlightEl.scrollLeft = editorEl.scrollLeft; }
+}
+editorEl.addEventListener('input', () => { editorErrorLine = null; updateLineNumbers(); saveCurrentDraft(); scheduleAutosave(); });
+editorEl.addEventListener('scroll', () => {
+  lineNumEl.scrollTop = editorEl.scrollTop;
+  if (highlightEl) { highlightEl.scrollTop = editorEl.scrollTop; highlightEl.scrollLeft = editorEl.scrollLeft; }
+});
 editorEl.addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.preventDefault(); editorEl.blur(); return; }
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    runCurrentCode();
+    return;
+  }
+  const val = editorEl.value, s = editorEl.selectionStart, end = editorEl.selectionEnd;
   if (e.key === 'Tab') {
     e.preventDefault();
-    const val = editorEl.value, s = editorEl.selectionStart, end = editorEl.selectionEnd;
     if (s === end && !e.shiftKey) {
-      editorEl.value = val.slice(0, s) + '    ' + val.slice(end);
-      editorEl.selectionStart = editorEl.selectionEnd = s + 4;
+      insertEditorText('    ', s, end);
     } else {
-      // Multi-line block indent / Shift+Tab unindent without deleting selection!
       const lineStart = val.lastIndexOf('\n', s - 1) + 1;
       const block = val.slice(lineStart, end);
       const lines = block.split('\n');
-      const updated = e.shiftKey
-        ? lines.map(l => l.replace(/^ {1,4}/, ''))
-        : lines.map(l => '    ' + l);
+      const updated = e.shiftKey ? lines.map(l => l.replace(/^ {1,4}/, '')) : lines.map(l => '    ' + l);
       const joined = updated.join('\n');
-      editorEl.value = val.slice(0, lineStart) + joined + val.slice(end);
-      editorEl.selectionStart = lineStart;
-      editorEl.selectionEnd = lineStart + joined.length;
+      insertEditorText(joined, lineStart, end);
+      editorEl.setSelectionRange(lineStart, lineStart + joined.length);
     }
     updateLineNumbers(); saveCurrentDraft(); scheduleAutosave();
-  } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+  } else if (e.key === 'Enter' && s === end && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const lineStart = val.lastIndexOf('\n', s - 1) + 1;
+    const curLine = val.slice(lineStart, s);
+    const indent = (curLine.match(/^\s*/) || [''])[0];
+    const extra = curLine.trimEnd().endsWith('{') ? '    ' : '';
     e.preventDefault();
-    runCurrentCode();
+    insertEditorText('\n' + indent + extra, s, end);
+    updateLineNumbers(); saveCurrentDraft(); scheduleAutosave();
+  } else if (s === end && ({ '{': '}', '(': ')', '"': '"' })[e.key] && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const close = ({ '{': '}', '(': ')', '"': '"' })[e.key];
+    const nextCh = val[s] || '';
+    if (!nextCh || /[\s;,)\]}]/.test(nextCh)) {
+      e.preventDefault();
+      insertEditorText(e.key + close, s, end);
+      editorEl.setSelectionRange(s + 1, s + 1);
+      updateLineNumbers(); saveCurrentDraft(); scheduleAutosave();
+    }
   }
 });
 
-// Close modals on Escape (T32)
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') {
-    ['diploma-modal','quiz-modal','card-modal','vault-modal'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el && el.style.display === 'flex') el.style.display = 'none';
-    });
-  }
-});
+// Resizable console handle
+(function initConsoleResizer() {
+  const resizer = document.getElementById('console-resizer');
+  const term = document.getElementById('term-output');
+  if (!resizer || !term) return;
+  let dragging = false, startY = 0, startH = 0;
+  resizer.addEventListener('mousedown', (e) => {
+    dragging = true; startY = e.clientY; startH = term.getBoundingClientRect().height;
+    resizer.classList.add('dragging'); document.body.style.userSelect = 'none';
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    const newH = Math.max(62, Math.min(window.innerHeight * 0.55, startH + (startY - e.clientY)));
+    term.style.flex = `0 0 ${Math.round(newH)}px`;
+    term.style.maxHeight = '55%';
+  });
+  window.addEventListener('mouseup', () => {
+    if (!dragging) return;
+    dragging = false; resizer.classList.remove('dragging'); document.body.style.userSelect = '';
+  });
+})();
+
+// (P1-2: Escape handling unified in top-level listener)
 
 function saveCurrentDraft() {
   if (!state) return;
@@ -4392,11 +5011,24 @@ function saveCurrentDraft() {
   if (m) getCampState().drafts[m.id] = editorEl.value;
 }
 
+function updateHintButtonLabel() {
+  const btn = document.getElementById('btn-mission-hint');
+  const m = state ? getCurrentMission() : null;
+  if (!btn || !m) return;
+  const cs = getCampState();
+  const tier = (cs.hintTiers && cs.hintTiers[m.id]) || 0;
+  if (tier === 0) btn.textContent = '💡 Indice 1/3 (Gratuit)';
+  else if (tier === 1) btn.textContent = '💡 Indice 2/3 (-5 cr)';
+  else if (tier === 2) btn.textContent = '💡 Indice 3/3 (-15 cr)';
+  else btn.textContent = '💡 Indice 3/3 (Revoir)';
+}
 function loadCurrentMissionIntoEditor() {
   const m = getCurrentMission(); if (!m) return;
   const cs = getCampState();
+  editorErrorLine = null;
   editorEl.value = cs.drafts[m.id] !== undefined ? cs.drafts[m.id] : m.starter;
   updateLineNumbers();
+  updateHintButtonLabel();
   document.getElementById('btn-next-mission').classList.toggle('hidden', !cs.done[m.id]);
   document.getElementById('btn-load-certified').classList.toggle('hidden', !cs.bestCode[m.id]);
 }
@@ -4438,7 +5070,7 @@ function goNextMission() {
   if (idx >= 0 && idx + 1 < list.length && isMissionUnlocked(list[idx + 1])) {
     selectMission(list[idx + 1].id);
   } else {
-    toast("🎉 Campagne terminée ! Passe le Test Formatif (/20) pour obtenir ton diplôme !");
+    toast("🎉 Campagne terminée ! Passe tous les Sommatifs (moyenne >= " + DIPLOMA_MIN_SCORE + "/20) pour obtenir ton diplôme !");
   }
 }
 
@@ -4464,7 +5096,65 @@ function printDocJumpButton(docId, customLabel) {
   out.appendChild(btn);
   out.scrollTop = out.scrollHeight;
 }
-function showMissionHint() { const m = getCurrentMission(); if (m) printConsole(`💡 INDICE (${m.code}) : ${m.hint}`, 'c-yellow'); }
+function showMissionHint() {
+  const m = getCurrentMission(); if (!m || !state) return;
+  const cs = getCampState();
+  if (!cs.hintTiers) cs.hintTiers = {};
+  const curTier = cs.hintTiers[m.id] || 0;
+  if (curTier === 0) {
+    cs.hintTiers[m.id] = 1;
+    printConsole(`💡 INDICE 1/3 (Gratuit) : Consulte la notion '${getDocTitle(m.docId)}' et relis bien le type de retour / format attendu.`, 'c-yellow');
+    printDocJumpButton(m.docId, `📖 Ouvrir la fiche : ${getDocTitle(m.docId)}`);
+    saveState(); updateHintButtonLabel();
+  } else if (curTier === 1) {
+    if (state.coins < 5) { toast("Il faut 5 cr pour l'indice niveau 2 !"); return; }
+    state.coins -= 5; cs.hintTiers[m.id] = 2;
+    printConsole(`💡 INDICE 2/3 (-5 cr) : ${m.hint}`, 'c-yellow c-bold');
+    saveState(); updateAllUI(); updateHintButtonLabel();
+  } else {
+    if (curTier === 2) {
+      if (state.coins < 15) { toast("Il faut 15 cr pour l'indice niveau 3 !"); return; }
+      state.coins -= 15; cs.hintTiers[m.id] = 3;
+      saveState(); updateAllUI(); updateHintButtonLabel();
+    }
+    const reqs = (m.mustHave || []).map(r => r.msg).join(' • ');
+    printConsole(`💡 INDICE 3/3 (Clé) : ${m.shinyRule}${reqs ? ' — Contraintes : ' + reqs : ''}`, 'c-cyan c-bold');
+  }
+}
+async function reportSimulatorBug(missionId, errMsg, codeSnap) {
+  if (!APPS_SCRIPT_URL || !state || !state.studentCode) {
+    toast("Signalement réservé au mode classe connecté.");
+    return;
+  }
+  toast("⏳ Envoi du signalement au professeur...");
+  try {
+    const resp = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'report_bug',
+        code: state.studentCode,
+        campaign: getCamp() === 'imp' ? 'IMPERATIF' : 'POO',
+        missionId,
+        errorMsg: errMsg,
+        studentSource: codeSnap
+      })
+    });
+    const d = await resp.json();
+    if (d && d.status === 'ok') toast("🚩 Signalement transmis au professeur !");
+    else throw new Error((d && d.message) || "Refus serveur");
+  } catch (e) { toast("❌ Échec signalement : " + e.message); }
+}
+function printReportBugButton(m, errMsg, codeSnap) {
+  if (!APPS_SCRIPT_URL || !state || !state.studentCode) return;
+  const out = document.getElementById('term-output');
+  const btn = document.createElement('button');
+  btn.className = 'report-bug-btn';
+  btn.textContent = '🚩 Je pense que mon code est juste (signaler au prof)';
+  btn.onclick = () => { btn.disabled = true; reportSimulatorBug(m.id, errMsg, codeSnap); };
+  out.appendChild(btn);
+  out.scrollTop = out.scrollHeight;
+}
 function openDocForCurrentMission() { const m = getCurrentMission(); if (m) openDocSheet(m.docId); }
 
 function runCurrentCode() {
@@ -4481,9 +5171,24 @@ function runCurrentCode() {
       cs.errors[m.id] = (cs.errors[m.id] || 0) + 1;
       sfx('err'); triggerSceneFlash('rgba(239,68,68,0.28)');
       document.getElementById('console-status').innerHTML = '<span class="c-red">Erreur de compilation</span>';
-      printConsole(`❌ ${res.compilerError}`, 'c-red c-bold');
+      if (!cs.done[m.id]) state.streak = 0;
+      const lineMatch = res.compilerError.match(/ligne\s+(\d+)/i);
+      if (lineMatch) {
+        const lineNo = parseInt(lineMatch[1], 10);
+        editorErrorLine = lineNo; updateLineNumbers();
+        const div = document.createElement('div');
+        div.className = 'c-red c-bold err-jump-link';
+        div.textContent = `❌ ${res.compilerError} (cliquer pour aller ligne ${lineNo})`;
+        div.onclick = () => jumpToEditorLine(lineNo);
+        const outEl = document.getElementById('term-output');
+        outEl.appendChild(div); outEl.scrollTop = outEl.scrollHeight;
+      } else {
+        printConsole(`❌ ${res.compilerError}`, 'c-red c-bold');
+      }
       if (cs.done[m.id]) printConsole(`ℹ️ Ton précédent code certifié reste sauvegardé (bouton '📜 Code certifié').`, 'c-muted');
       printDocJumpButton(res.docId, `📖 Consulter la doc pour corriger : ${getDocTitle(res.docId)}`);
+      if ((cs.errors[m.id] || 0) >= 2) printReportBugButton(m, res.compilerError, codeSnapshot);
+      saveState();
       updateAllUI();
       return;
     }
@@ -4512,25 +5217,50 @@ function runCurrentCode() {
         if (state.hp <= 0) { state.hp = state.maxHp; printConsole(`Boucliers rechargés à ${state.maxHp} ♥.`, 'c-yellow'); }
       }
       if (cs.done[m.id]) printConsole(`ℹ️ Ton précédent code certifié reste sauvegardé (bouton '📜 Code certifié').`, 'c-muted');
+      if (!cs.done[m.id]) state.streak = 0;
       printDocJumpButton(m.docId, `📖 Revoir la notion dans la Doc : ${getDocTitle(m.docId)}`);
+      if ((cs.errors[m.id] || 0) >= 2) {
+        const errSummary = res.testResults.filter(t => !t.pass).map(t => `${t.label}: ${t.detail}`).join(' | ');
+        printReportBugButton(m, errSummary, codeSnapshot);
+      }
+      saveState();
       updateAllUI();
       return;
     }
 
     // SUCCESS!
+    editorErrorLine = null; updateLineNumbers();
     const firstTime = !cs.done[m.id];
+    const wasShiny = !!cs.shiny[m.id];
     const hadErrors = (cs.errors[m.id] || 0) > 0;
     const isShinyNow = res.perfect && !hadErrors;
 
     cs.done[m.id] = true;
-    cs.bestCode[m.id] = editorEl.value; // A13: preserve certified code
+    cs.bestCode[m.id] = codeSnapshot; // P2-3: preserve exact tested code snapshot
     if (isShinyNow) cs.shiny[m.id] = true;
 
+    if (isShinyNow && firstTime) {
+      state.streak = (state.streak || 0) + 1;
+      if (state.streak > (state.bestStreak || 0)) state.bestStreak = state.streak;
+    } else if (firstTime) {
+      state.streak = 0;
+    }
+    const mult = getStreakMultiplier(state.streak || 0);
+
     triggerSceneFlash(isShinyNow ? 'rgba(250,204,21,0.26)' : 'rgba(74,222,128,0.25)');
+    if (isShinyNow || m.kind === 'boss') triggerSceneConfetti(m.kind === 'boss' ? 38 : 22);
     if (firstTime) {
-      state.score += isShinyNow ? 150 : 100;
-      state.coins += isShinyNow ? 25 : 12;
-      if (m.kind === 'boss') cs.crystals = (cs.crystals || 0) + 1; // A14: per-campaign crystal
+      const basePts = isShinyNow ? 150 : 100;
+      const baseCoins = isShinyNow ? 25 : 12;
+      state.score += Math.round(basePts * mult);
+      state.coins += Math.round(baseCoins * mult);
+      if (m.kind === 'boss') cs.crystals = (cs.crystals || 0) + 1;
+      if (mult > 1) printConsole(`🔥 COMBO x${state.streak} ! Bonus multiplicateur ×${mult} appliqué !`, 'c-yellow c-bold');
+      updateDailyProgress(isShinyNow, true);
+      checkLevelUp();
+    } else if (isShinyNow && !wasShiny) {
+      updateDailyProgress(true, false);
+      checkLevelUp();
     }
 
     if (isShinyNow) {
@@ -4553,8 +5283,9 @@ function runCurrentCode() {
     checkCardUnlocks(m);
     document.getElementById('btn-next-mission').classList.remove('hidden');
     document.getElementById('btn-load-certified').classList.remove('hidden');
+    saveState();
     updateAllUI();
-    if (APPS_SCRIPT_URL) uploadToTeacherServer(true, false);
+    if (APPS_SCRIPT_URL) uploadToTeacherServer(false, false); // P1-7: throttled sync (max 1 / 60s)
   });
 }
 
@@ -4745,6 +5476,7 @@ function buyShopItem(id) {
     const pick = pool[Math.floor(Math.random() * pool.length)];
     unlockCard(pick.id, false);
   }
+  saveState();
   updateAllUI();
 }
 
@@ -4767,6 +5499,7 @@ function submitVaultAnswer() {
   const cs = getCampState(), v = cs.vault;
   if (v.solved) return;
   const val = (document.getElementById('vault-inp').value || '').trim();
+  if (!val) return; // P2-4: empty answer must not count as an attempt
   v.attempts++;
   if (saltedHash(val, v.salt) === v.answerHash) {
     v.solved = true; state.coins += 150; cs.crystals = (cs.crystals || 0) + 2; state.score += 300;
@@ -4774,9 +5507,11 @@ function submitVaultAnswer() {
     unlockCard(getCamp() === 'imp' ? 'i_vault' : 'p_vault', isFirst);
     sfx('win');
     document.getElementById('vault-status').innerHTML = `<span style="color:#4ade80">✨ BRAVO ! +150 cr, +2 ★ ${isFirst ? '(CARTE SHINY !)' : '(Standard)'}</span>`;
+    saveState();
     updateAllUI();
   } else {
     sfx('err');
+    saveState();
     document.getElementById('vault-status').innerHTML = `<span style="color:#f87171">❌ Incorrect (essai ${v.attempts}). Utilise le panneau NOTES pour tracer les variables !</span>`;
   }
 }
@@ -4941,7 +5676,13 @@ document.getElementById('galaxy-map-canvas').addEventListener('click', e => {
 // 15. MISE À JOUR INTERFACE
 // ============================================================================
 function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3200); }
-function toggleSceneSize() { const b = document.getElementById('scene-banner'), btn = document.getElementById('btn-scene-toggle'); btn.textContent = b.classList.toggle('compact') ? '▼ Agrandir' : '▲ Réduire'; setTimeout(() => { syncSceneCanvasSize(); renderSceneCanvas(); }, 220); }
+function toggleSceneSize() {
+  const b = document.getElementById('scene-banner'), btn = document.getElementById('btn-scene-toggle');
+  const isCompact = b.classList.toggle('compact');
+  btn.textContent = isCompact ? '▼ Agrandir' : '▲ Réduire';
+  try { localStorage.setItem('super_csharp_scene_compact', isCompact ? '1' : '0'); } catch(e){}
+  setTimeout(() => { syncSceneCanvasSize(); renderSceneCanvas(); }, 220);
+}
 document.getElementById('notes-area').addEventListener('input', e => { if (state) { state.notes = e.target.value; scheduleAutosave(); } });
 
 function updateAllUI() {
@@ -4955,7 +5696,20 @@ function updateAllUI() {
   document.getElementById('hud-score').textContent = state.score;
   document.getElementById('hud-coins').textContent = state.coins;
   document.getElementById('hud-stars').textContent = cs.crystals || 0;
-  // Jukebox toujours accessible
+  const stEl = document.getElementById('hud-streak');
+  if (stEl) {
+    const sk = state.streak || 0;
+    stEl.classList.toggle('hidden', sk < 2);
+    stEl.classList.toggle('hot', sk >= 3);
+    stEl.textContent = `🔥 x${sk} (×${getStreakMultiplier(sk)})`;
+  }
+  const lv = getLevelInfo(state.score || 0);
+  const rankEl = document.getElementById('xp-rank-pill');
+  const fillEl = document.getElementById('xp-fill');
+  const txtEl = document.getElementById('xp-text');
+  if (rankEl) rankEl.textContent = `Niv. ${lv.cur.lvl} • ${lv.cur.title}`;
+  if (fillEl) fillEl.style.width = lv.pct + '%';
+  if (txtEl) txtEl.textContent = lv.next ? `${state.score} / ${lv.next.xp} XP` : `${state.score} XP (MAX ★)`;
 
   const dipBtn = document.getElementById('btn-diploma');
   const elig = isDiplomaEligible();
@@ -5018,14 +5772,21 @@ function updateAllUI() {
     </div>
   `;
 
+  const dq = ensureDailyQuests();
+  let shHTML = dq ? `
+    <div class="quest-box">
+      <h4><span>🎯 QUÊTES DU JOUR</span><span style="color:#38bdf8;">Meilleur combo : 🔥 ${state.bestStreak || 0}</span></h4>
+      <div class="quest-row ${dq.claimed.q1 ? 'done' : ''}"><span>${dq.claimed.q1 ? '✅' : '⬜'} Réussir 3 missions (${Math.min(3, dq.missions)}/3)</span><b>+30 cr</b></div>
+      <div class="quest-row ${dq.claimed.q2 ? 'done' : ''}"><span>${dq.claimed.q2 ? '✅' : '⬜'} Obtenir 1 code ★ SHINY (${Math.min(1, dq.shinies)}/1)</span><b>+40 cr</b></div>
+      <div class="quest-row ${dq.claimed.q3 ? 'done' : ''}"><span>${dq.claimed.q3 ? '✅' : '⬜'} Atteindre un combo 🔥 x3 (${Math.min(3, dq.maxStreak)}/3)</span><b>+50 cr</b></div>
+    </div>` : '';
   const doneMissions = getMissionsList().filter(x => cs.done[x.id]);
-  let shHTML = `<p class="c-muted" style="font-size:0.72rem;margin-bottom:6px;">Rejoue une mission validée en Standard avec <b>0 erreur</b> pour obtenir ★ SHINY :</p>`;
+  shHTML += `<p class="c-muted" style="font-size:0.72rem;margin-bottom:6px;">Rejoue une mission validée en Standard avec <b>0 erreur</b> pour obtenir ★ SHINY :</p>`;
   if (!doneMissions.length) shHTML += `<p class="c-muted">Aucune mission terminée dans cet onglet pour l'instant.</p>`;
   else {
     shHTML += doneMissions.map(x => `<div class="map-node ${cs.shiny[x.id] ? 'done' : ''}"><span>${x.code} ${escapeHTML(x.title)}</span>${cs.shiny[x.id] ? '<span class="c-yellow">★ SHINY</span>' : `<button class="btn-replay" onclick="replayMissionForShiny('${x.id}')">★ Rejouer</button>`}</div>`).join('');
   }
   document.getElementById('scontent-shiny').innerHTML = shHTML;
-  saveState();
 }
 
 // ============================================================================
@@ -5050,7 +5811,32 @@ function shuffleList(arr) {
 function stopExamGuards() {
   if (examTimerInterval) { clearInterval(examTimerInterval); examTimerInterval = null; }
   document.getElementById('exam-banner').classList.add('hidden');
+  document.getElementById('exam-pills-bar')?.classList.add('hidden');
   document.querySelector('.side-column')?.classList.remove('hidden');
+}
+function renderExamProgressPills() {
+  const bar = document.getElementById('exam-pills-bar');
+  if (!bar || !activeEval) return;
+  bar.classList.remove('hidden');
+  bar.innerHTML = activeEvalQuestions.map((q, idx) => {
+    let answered = false;
+    if (q.type === 'mcq') answered = !!document.querySelector(`input[name="qq_${q.id}"]:checked`);
+    else if (q.type === 'text') answered = !!(document.getElementById('qt_' + q.id)?.value || '').trim();
+    else if (q.type === 'code') {
+      const st = document.getElementById('qcode_st_' + q.id)?.textContent || '';
+      answered = st !== 'Non testé' && st.length > 0;
+    }
+    const cls = `exam-pill${answered ? ' answered' : ''}${q.type === 'code' ? ' code-pill' : ''}`;
+    return `<button type="button" class="${cls}" onclick="document.getElementById('qbox_${q.id}')?.scrollIntoView({behavior:'smooth',block:'center'})" title="Question ${idx + 1}">${idx + 1}</button>`;
+  }).join('');
+}
+function closeExamConfirmModal() {
+  const m = document.getElementById('exam-confirm-modal');
+  if (m) m.style.display = 'none';
+}
+function confirmAndSubmitSommatif() {
+  closeExamConfirmModal();
+  submitActiveEval(false, true);
 }
 
 function handleExamVisibilityLeave() {
@@ -5126,7 +5912,8 @@ async function startServerSommatif(evalId) {
         ...data.evaluation,
         viaAppsScript: true,
         attemptId: data.attemptId || ('gs_' + Date.now()),
-        serverRemainingSec: typeof data.remainingSec === 'number' ? data.remainingSec : null
+        serverRemainingSec: typeof data.remainingSec === 'number' ? data.remainingSec : null,
+        serverEndsAt: data.serverEndsAt || null
       };
       startEvaluation(evalId, sheetEval);
       return;
@@ -5329,6 +6116,11 @@ function startEvaluation(evalId, serverEval = null) {
   document.getElementById('btn-quiz-diploma').classList.add('hidden');
 
   if (ev.kind === 'sommatif') {
+    if (typeof ev.serverRemainingSec === 'number' && ev.serverRemainingSec <= 0) {
+      activeEval = null;
+      toast("⏱️ Temps écoulé côté serveur pour ce sommatif.");
+      return;
+    }
     document.getElementById('exam-banner').classList.remove('hidden');
     document.querySelector('.side-column')?.classList.add('hidden');
     examRemainingSec = (typeof ev.serverRemainingSec === 'number' && ev.serverRemainingSec > 0)
@@ -5337,9 +6129,15 @@ function startEvaluation(evalId, serverEval = null) {
     document.getElementById('exam-alttab').textContent = `👁️ Sorties d'onglet : 0`;
     const pasteEl = document.getElementById('exam-pastes');
     if (pasteEl) pasteEl.textContent = `📋 Collages : 0`;
+    const endLabel = (() => {
+      if (!ev.serverEndsAt) return '';
+      const d = new Date(ev.serverEndsAt);
+      if (isNaN(d.getTime())) return '';
+      return ` (fin ${String(d.getHours()).padStart(2,'0')}h${String(d.getMinutes()).padStart(2,'0')})`;
+    })();
     const updateClock = () => {
       const m = Math.floor(examRemainingSec / 60), s = examRemainingSec % 60;
-      document.getElementById('exam-timer').textContent = `⏱️ ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+      document.getElementById('exam-timer').textContent = `⏱️ ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}${endLabel}`;
       if (examRemainingSec <= 0) {
         clearInterval(examTimerInterval);
         toast("⏱️ Temps écoulé ! Soumission automatique de ton sommatif...");
@@ -5355,14 +6153,14 @@ function startEvaluation(evalId, serverEval = null) {
     if (item.type === 'mcq') {
       const indexedOpts = item.opts.map((o, oi) => ({ text: o, origIdx: oi }));
       const displayOpts = ev.kind === 'sommatif' ? shuffleList(indexedOpts) : indexedOpts;
-      const opts = displayOpts.map(o => `<label class="quiz-opt"><input type="radio" name="qq_${item.id}" value="${o.origIdx}"> ${escapeHTML(o.text)}</label>`).join('');
-      return `<div class="quiz-q"><div class="quiz-q-title">${idx + 1}. (${item.pts} pt) ${escapeHTML(item.q)}</div>${opts}<div id="qfb_${item.id}"></div></div>`;
+      const opts = displayOpts.map(o => `<label class="quiz-opt"><input type="radio" name="qq_${item.id}" value="${o.origIdx}" onchange="renderExamProgressPills()"> ${escapeHTML(o.text)}</label>`).join('');
+      return `<div class="quiz-q" id="qbox_${item.id}"><div class="quiz-q-title">${idx + 1}. (${item.pts} pt) ${escapeHTML(item.q)}</div>${opts}<div id="qfb_${item.id}"></div></div>`;
     }
     if (item.type === 'text') {
-      return `<div class="quiz-q"><div class="quiz-q-title">${idx + 1}. (${item.pts} pt) ${escapeHTML(item.q)}</div><input type="text" class="quiz-input" id="qt_${item.id}" placeholder="Écris la ligne C#..." autocomplete="off"><div id="qfb_${item.id}"></div></div>`;
+      return `<div class="quiz-q" id="qbox_${item.id}"><div class="quiz-q-title">${idx + 1}. (${item.pts} pt) ${escapeHTML(item.q)}</div><input type="text" class="quiz-input" id="qt_${item.id}" oninput="renderExamProgressPills()" placeholder="Écris la ligne C#..." autocomplete="off"><div id="qfb_${item.id}"></div></div>`;
     }
     // Live C# code challenge inside Sommatif!
-    return `<div class="quiz-q" style="border-color:#c084fc;">
+    return `<div class="quiz-q" id="qbox_${item.id}" style="border-color:#c084fc;">
       <div class="quiz-q-title">${idx + 1}. (${item.pts} pts) ${escapeHTML(item.q)}</div>
       <textarea class="exam-code-area" id="qc_${item.id}" spellcheck="false">${escapeHTML(item.starter)}</textarea>
       <div class="exam-code-bar">
@@ -5372,6 +6170,8 @@ function startEvaluation(evalId, serverEval = null) {
       <div id="qfb_${item.id}"></div>
     </div>`;
   }).join('');
+  document.getElementById('btn-quiz-submit').textContent = 'Valider mes réponses';
+  renderExamProgressPills();
 
   // Enable Tab indentation & paste detection inside exam code textareas
   for (const cq of codeQs) {
@@ -5421,21 +6221,38 @@ async function testExamCodeQuestion(qId) {
   const total = res.testResults.length;
   st.innerHTML = res.ok ? `<span class="c-green">✅ ${passed}/${total} tests réussis</span>` : `<span class="c-yellow">${passed}/${total} tests réussis</span>`;
   fb.innerHTML = res.testResults.map(t => `<div class="test-row ${t.pass ? 'pass' : 'fail'}">${t.pass ? '✅' : '❌'} ${escapeHTML(t.label)} — ${escapeHTML(t.detail)}</div>`).join('');
+  renderExamProgressPills();
 }
 
-async function submitActiveEval(forcedByTimer = false) {
+async function submitActiveEval(forcedByTimer = false, skipConfirm = false) {
   if (!activeEval || isSubmittingEval) return;
   const ev = activeEval;
-  if (ev.kind === 'sommatif' && !forcedByTimer) {
-    if (!confirm("Confirmer l'envoi DÉFINITIF de ce Sommatif ? Tu n'as droit qu'à 1 seul essai !")) return;
+  if (ev.kind === 'sommatif' && !forcedByTimer && !skipConfirm) {
+    const mcqs = activeEvalQuestions.filter(q => q.type === 'mcq');
+    const codes = activeEvalQuestions.filter(q => q.type === 'code');
+    const mcqDone = mcqs.filter(q => !!document.querySelector(`input[name="qq_${q.id}"]:checked`)).length;
+    const codeTested = codes.filter(q => {
+      const st = document.getElementById('qcode_st_' + q.id)?.textContent || '';
+      return st !== 'Non testé' && st.length > 0;
+    }).length;
+    const warn = (mcqDone < mcqs.length || codeTested < codes.length)
+      ? `<div class="warn-box">⚠️ Certaines questions ne sont pas encore complétées ou testées !</div>`
+      : `<div class="info-box">✅ Toutes les questions ont été abordées.</div>`;
+    document.getElementById('exam-confirm-body').innerHTML =
+      `<p>Tu es sur le point d'envoyer <b>définitivement</b> ce sommatif (1 seul essai).</p>` +
+      `<ul style="margin:8px 0 8px 18px;"><li>QCM répondues : <b>${mcqDone} / ${mcqs.length}</b></li><li>Défis code testés : <b>${codeTested} / ${codes.length}</b></li></ul>` + warn;
+    document.getElementById('exam-confirm-modal').style.display = 'flex';
+    return;
   }
   isSubmittingEval = true;
   const btnSub = document.getElementById('btn-quiz-submit');
   if (btnSub) btnSub.disabled = true;
 
   if (ev.kind === 'sommatif' && ev.viaAppsScript && APPS_SCRIPT_URL && state && state.studentCode) {
+    if (forcedByTimer) {
+      document.querySelectorAll('#quiz-body input, #quiz-body textarea').forEach(el => { el.disabled = true; });
+    }
     try {
-      stopExamGuards();
       document.getElementById('quiz-score-banner').textContent = "⏳ Correction et envoi vers le carnet professeur...";
       const mcqAnswers = {};
       let codePts = 0;
@@ -5451,7 +6268,7 @@ async function submitActiveEval(forcedByTimer = false) {
           let passed = false;
           let errMsg = '';
           if (userCode.trim()) {
-            const r = await new Promise(resolve => executeCSharpMissionAsync(userCode, { id: ev.id + '_q' + q.id, docId: q.docId || 'imp_ns', tests: q.tests || [] }, resolve));
+            const r = await runExamCodeQuestionPromise(q, userCode); // P1-3: identical rules to test button!
             passed = !!(r && r.ok);
             if (!passed && r) {
               if (r.compilerError) errMsg = r.compilerError;
@@ -5484,24 +6301,28 @@ async function submitActiveEval(forcedByTimer = false) {
       });
       const data = await resp.json();
       if (!data || data.status !== 'ok') throw new Error((data && data.message) || "Refus Google Sheet");
+      stopExamGuards(); // P1-4: stop guards ONLY after confirmed server acceptance
       const cs = getCampState();
       if (!cs.evals) cs.evals = {};
       cs.evals[ev.id] = { best: data.score, last: data.score, official: true, submitted: true, driveSynced: true, altTabs: examAltTabs || 0 };
       saveState();
       sfx(data.score >= (data.maxPts || 20) * 0.6 ? 'win' : 'ok');
+      const mcqMax = data.mcqMax ?? ev.questions.filter(q => q.type === 'mcq').reduce((s, q) => s + (q.pts || 1), 0); // P2-2
+      const codeMax = data.codeMax ?? ev.questions.filter(q => q.type === 'code').reduce((s, q) => s + (q.pts || 4), 0); // P2-2
       const htTag = data.horsTemps && data.horsTemps !== 'NON' ? ` • <span style="color:#fb923c">⏱️ Dépassement : ${escapeHTML(data.horsTemps)}</span>` : '';
-      document.getElementById('quiz-score-banner').innerHTML = `✅ Sommatif enregistré dans le carnet professeur : <b style="color:#4ade80">${data.score} / ${data.maxPts}</b> (QCM : ${data.mcqPts}/12 • Code : ${data.codePts}/8${htTag})`;
+      document.getElementById('quiz-score-banner').innerHTML = `✅ Sommatif enregistré dans le carnet professeur : <b style="color:#4ade80">${data.score} / ${data.maxPts}</b> (QCM : ${data.mcqPts}/${mcqMax} • Code : ${data.codePts}/${codeMax}${htTag})`;
       if (btnSub) btnSub.classList.add('hidden');
       if (isDiplomaEligible()) document.getElementById('btn-quiz-diploma').classList.remove('hidden');
       activeEval = null;
       isSubmittingEval = false;
-      if (btnSub) btnSub.disabled = false;
+      if (btnSub) { btnSub.disabled = false; btnSub.textContent = 'Valider mes réponses'; }
       updateAllUI();
       return;
     } catch (err) {
-      showPersistAlert("Erreur soumission sommatif : " + err.message);
+      showPersistAlert("Erreur réseau à la soumission : " + err.message + " — Clique sur 'Réessayer l'envoi'.");
+      document.getElementById('quiz-score-banner').innerHTML = `<span style="color:#f87171">❌ Échec d'envoi réseau. Tes réponses sont conservées : clique sur Réessayer.</span>`;
       isSubmittingEval = false;
-      if (btnSub) btnSub.disabled = false;
+      if (btnSub) { btnSub.disabled = false; btnSub.textContent = "🔄 Réessayer l'envoi"; }
       return;
     }
   }
@@ -5711,9 +6532,9 @@ function downloadDiplomaPDF() {
 function buildCompactCloudState() {
   if (!state) return "";
   try {
-    let raw = JSON.stringify(state);
+    const { studentCode: _sc, ...cleanState } = state; // P1-6: strip studentCode from stateJson
+    let raw = JSON.stringify(cleanState);
     if (raw.length <= 45000) return raw;
-    // If large, drop drafts/bestCode duplicates to stay under Google Sheets 50k cell limit
     const slim = JSON.parse(raw);
     for (const c of ['imp', 'poo']) {
       if (slim.camp && slim.camp[c]) {
@@ -5726,9 +6547,13 @@ function buildCompactCloudState() {
   } catch (e) { return ""; }
 }
 
+let lastTeacherUploadTs = 0;
 async function uploadToTeacherServer(force = false, includePdf = false) {
   const statusEl = document.getElementById('diploma-drive-status');
   if (APPS_SCRIPT_URL && state && state.studentCode) {
+    const now = Date.now();
+    if (!force && (now - lastTeacherUploadTs) < 60000) return; // P1-7: throttle to max 1 / 60s
+    lastTeacherUploadTs = now;
     if (statusEl) statusEl.textContent = "☁️ Envoi vérifié vers le Google Sheet professeur...";
     try {
       const camp = getCamp(), cs = getCampState();
@@ -5756,17 +6581,23 @@ async function uploadToTeacherServer(force = false, includePdf = false) {
           score: state.score,
           shiny: shinyCards,
           formatifs: formScores,
+          currentMission: getCurrentMission()?.code || '',
+          currentMissionErrors: cs.errors?.[getCurrentMission()?.id] || 0,
           stateJson: buildCompactCloudState()
         })
       });
       const json = await resp.json();
       if (json && json.status === 'ok') {
+        lastCloudSyncFail = false;
+        setSaveIndicator(true);
         if (statusEl) statusEl.innerHTML = `<span style="color:#4ade80">✅ Résultats enregistrés dans le Google Sheet professeur (${escapeHTML(json.student || '')}) !</span>`;
-        toast("☁️ Synchronisé dans le carnet professeur !");
+        if (force) toast("☁️ Synchronisé dans le carnet professeur !");
       } else {
         throw new Error((json && json.message) || "Refus Google Sheet");
       }
     } catch (err) {
+      lastCloudSyncFail = true;
+      setSaveIndicator(false, 'Non synchronisé (cliquer)');
       if (statusEl) statusEl.innerHTML = `<span style="color:#f87171">❌ Échec d'envoi (${escapeHTML(err.message)}).</span>`;
     }
     return;
@@ -5899,11 +6730,14 @@ function openDiploma() {
   const cs = getCampState(), camp = getCamp(), catalog = getCardsCatalog();
   const mainList = getMainMissions(), secList = getSecretMissions();
   const mainDone = mainList.filter(x => cs.done[x.id]).length;
-  if (!isDiplomaEligible()) {
+  if (!isDiplomaEligible(camp)) {
     const missing = [];
     if (mainDone < mainList.length) missing.push(`terminer les missions principales (${mainDone}/${mainList.length})`);
-    const sc = getFinalSommatifScore();
-    if (sc === undefined || sc < DIPLOMA_MIN_SCORE) missing.push(`obtenir au moins ${DIPLOMA_MIN_SCORE}/20 à un Sommatif (actuel : ${sc ?? 'non passé'})`);
+    const somms = (EVALUATIONS_DB[camp] || []).filter(e => e.kind === 'sommatif');
+    const missingSomms = somms.filter(e => !(cs.evals && cs.evals[e.id] && cs.evals[e.id].official === true && cs.evals[e.id].best !== undefined)).map(e => e.code);
+    if (missingSomms.length > 0) missing.push(`passer tous les sommatifs officiels (manquants : ${missingSomms.join(', ')})`);
+    const sc = getFinalSommatifScore(camp);
+    if (sc === undefined || sc < DIPLOMA_MIN_SCORE) missing.push(`obtenir une moyenne >= ${DIPLOMA_MIN_SCORE}/20 aux sommatifs (actuel : ${sc ?? 'non passé'})`);
     toast(`🔒 Diplôme verrouillé : il faut ${missing.join(' ET ')}.`);
     return;
   }
@@ -5927,6 +6761,7 @@ function openDiploma() {
   document.getElementById('diploma-modal').style.display = 'flex';
   uploadToTeacherServer(false, true);
 }
+
 </script>
 </body>
 </html>
