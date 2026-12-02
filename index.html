@@ -588,7 +588,7 @@
       <input type="file" id="import-file-auth" accept=".json" class="hidden" onchange="importSaveFile(event, true)">
     </div>
     <div class="auth-error" id="auth-error" role="alert"></div>
-    <div class="version-footer">SUPER C# v5.2.0 • Gamification &amp; Suivi Classe</div>
+    <div class="version-footer">SUPER C# v5.2.1 • Gamification &amp; Suivi Classe</div>
   </div>
 </div>
 
@@ -4949,18 +4949,22 @@ const lineNumEl = document.getElementById('line-numbers');
 const highlightEl = document.getElementById('code-highlight');
 
 function highlightCSharpHTML(code) {
-  const esc = escapeHTML(code);
-  const tokens = [];
-  const keep = (html) => { const idx = tokens.length; tokens.push(html); return `\u0000T${idx}\u0000`; };
-  let out = esc
-    .replace(/\/\*[\s\S]*?\*\//g, m => keep(`<span class="hl-cmt">${m}</span>`))
-    .replace(/\/\/[^\n]*/g, m => keep(`<span class="hl-cmt">${m}</span>`))
-    .replace(/\$?&quot;(?:\\.|[^&]|&(?!quot;))*?&quot;/g, m => keep(`<span class="hl-str">${m}</span>`))
-    .replace(/&#39;(?:\\.|[^&]|&(?!#39;))*?&#39;/g, m => keep(`<span class="hl-str">${m}</span>`))
-    .replace(/\b(using|namespace|class|struct|interface|abstract|sealed|static|public|private|protected|virtual|override|readonly|const|new|return|if|else|switch|case|default|break|continue|for|foreach|in|while|do|ref|out|this|base|true|false|null|is|get|set|value)\b/g, '<span class="hl-kw">$1</span>')
-    .replace(/\b(void|int|double|float|string|bool|char|var|List|Console|Math|Convert|Array)\b/g, '<span class="hl-type">$1</span>')
-    .replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="hl-num">$1</span>');
-  out = out.replace(/\u0000T(\d+)\u0000/g, (_, i) => tokens[Number(i)]);
+  const tokenRe = /\/\*[\s\S]*?\*\/|\/\/[^\n]*|\$?"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b(?:using|namespace|class|struct|interface|abstract|sealed|static|public|private|protected|virtual|override|readonly|const|new|return|if|else|switch|case|default|break|continue|for|foreach|in|while|do|ref|out|this|base|true|false|null|is|get|set|value)\b|\b(?:void|int|double|float|string|bool|char|var|List|Console|Math|Convert|Array)\b|\b\d+(?:\.\d+)?\b/g;
+  const kwRe = /^(?:using|namespace|class|struct|interface|abstract|sealed|static|public|private|protected|virtual|override|readonly|const|new|return|if|else|switch|case|default|break|continue|for|foreach|in|while|do|ref|out|this|base|true|false|null|is|get|set|value)$/;
+  const typeRe = /^(?:void|int|double|float|string|bool|char|var|List|Console|Math|Convert|Array)$/;
+  let out = '', last = 0, m;
+  while ((m = tokenRe.exec(code)) !== null) {
+    if (m.index > last) out += escapeHTML(code.slice(last, m.index));
+    const tok = m[0];
+    const escTok = escapeHTML(tok);
+    if (tok.startsWith('//') || tok.startsWith('/*')) out += `<span class="hl-cmt">${escTok}</span>`;
+    else if (tok.startsWith('"') || tok.startsWith('$"') || tok.startsWith("'")) out += `<span class="hl-str">${escTok}</span>`;
+    else if (kwRe.test(tok)) out += `<span class="hl-kw">${escTok}</span>`;
+    else if (typeRe.test(tok)) out += `<span class="hl-type">${escTok}</span>`;
+    else out += `<span class="hl-num">${escTok}</span>`;
+    last = m.index + tok.length;
+  }
+  if (last < code.length) out += escapeHTML(code.slice(last));
   return out + (code.endsWith('\n') ? ' ' : '');
 }
 
