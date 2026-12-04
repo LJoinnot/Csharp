@@ -266,22 +266,60 @@ function renderSceneCanvas() {
   const px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h)); };
 
   if (biome === 'orbit') {
-    drawDitherSky(ctx, W, 0, H, ['#020512', '#061028', '#0b1e44']);
+    drawDitherSky(ctx, W, 0, H, ['#020514', '#06112b', '#0c204a']);
     drawPixelStars(ctx, W, groundY, 11, tick, starCount);
-    // Distant ringed planet on the left
-    drawGlowDisk(ctx, Math.floor(W * 0.14), Math.floor(H * 0.30), Math.min(9, Math.floor(H * 0.16)), ['#38bdf8', '#0284c7', '#1e3a8a']);
-    px(Math.floor(W * 0.14) - 14, Math.floor(H * 0.30), 28, 2, 'rgba(186,230,253,0.55)');
-    // Earth atmosphere glow + orbital catwalk
-    px(0, groundY + 4, W, H - groundY, '#0c2d5c');
-    px(0, groundY + 2, W, 2, '#38bdf8');
-    px(0, groundY - 3, W, 5, '#475569'); px(0, groundY - 3, W, 1, '#e2e8f0');
-    for (let x = 8; x < W; x += 24) px(x, groundY - 1, 10, 2, '#1e293b');
-    // Station & Cosmo/Drone with crisp 1:1 proportions
-    drawSpriteOnCtx(ctx, SPRITES.station, Math.floor(W * 0.68), Math.max(2, groundY - 12 * spScale - 4 + (tick % 2)), spScale);
-    drawSpriteOnCtx(ctx, isDone ? SPRITES.cosmo : SPRITES.drone, Math.floor(W * 0.36), Math.max(2, groundY - 15 * spScale + (tick % 2)), spScale, true);
-    // Code pulse packets flying along the catwalk
+
+    // Distant nebula & ringed planet on the upper left
+    drawGlowDisk(ctx, Math.floor(W * 0.12), Math.floor(H * 0.24), Math.min(7, Math.floor(H * 0.14)), ['#7e22ce', '#3b0764', '#1e1b4b']);
+    drawGlowDisk(ctx, Math.floor(W * 0.16), Math.floor(H * 0.28), Math.min(5, Math.floor(H * 0.10)), ['#38bdf8', '#0284c7']);
+    px(Math.floor(W * 0.16) - 9, Math.floor(H * 0.28), 18, 1, 'rgba(186,230,253,0.55)');
+
+    // Orbital space station with solar panel wings on the right
+    const stX = Math.floor(W * 0.64);
+    const stY = Math.max(4, Math.floor(H * 0.34) + ((tick % 3 === 0) ? -1 : ((tick % 3 === 1) ? 1 : 0)));
+    const wingW = Math.max(18, Math.min(34, Math.floor(W * 0.11)));
+    const wingH = Math.max(7, Math.min(12, Math.floor(H * 0.16)));
+    const drawSolarWing = (wx, wy, dir) => {
+      // Strut connecting station core to solar wing
+      px(wx + (dir < 0 ? wingW : -4), wy + Math.floor(wingH / 2) - 1, 4, 2, '#94a3b8');
+      // Outer metallic frame
+      px(wx - 1, wy - 1, wingW + 2, wingH + 2, '#1e293b');
+      px(wx, wy, wingW, wingH, '#0284c7');
+      // Photovoltaic cells & bright cyan sheen
+      for (let gx = wx + 1; gx < wx + wingW - 1; gx += 3) {
+        for (let gy = wy + 1; gy < wy + wingH - 1; gy += 3) {
+          px(gx, gy, 2, 2, ((gx + gy) % 6 === 0) ? '#7dd3fc' : '#0369a1');
+        }
+      }
+      // Subtle animated solar reflection
+      const sheenOffset = (tick * 2) % Math.max(1, wingW - 2);
+      px(wx + 1 + sheenOffset, wy + 1, 2, Math.max(1, wingH - 2), 'rgba(224,242,254,0.45)');
+    };
+    drawSolarWing(stX - wingW - 9, stY + 2, -1);
+    drawSolarWing(stX + 13, stY + 2, 1);
+    // Central station module + glowing reactor core + antennas
+    px(stX - 1, stY - 2, 13, 15, '#334155');
+    px(stX, stY - 1, 11, 13, '#64748b');
+    px(stX + 2, stY + 2, 7, 6, isDone ? '#4ade80' : '#f59e0b');
+    px(stX + 3, stY + 3, 5, 4, isDone ? '#dcfce7' : '#fef08a');
+    px(stX + 5, stY - 6, 1, 4, '#cbd5e1');
+    px(stX + 4, stY - 6, 3, 1, '#38bdf8');
+    // Blinking beacon light on station top
+    px(stX + 5, stY - 7, 1, 1, (tick % 2 === 0) ? '#ef4444' : '#facc15');
+
+    // Astronaut floating / walking on the left with subtle thruster glow
+    const cosX = Math.floor(W * 0.25);
+    const cosY = Math.max(4, groundY - 15 * spScale + (tick % 2));
+    drawSpriteOnCtx(ctx, SPRITES.cosmo, cosX, cosY, spScale, true);
+    if (tick % 2 === 0) {
+      px(cosX + 1, cosY + 10 * spScale, 2, 2, '#fb923c');
+      px(cosX + 1, cosY + 11 * spScale, 1, 2, '#facc15');
+    }
+
+    // Horizon line & subtle data pulse
+    px(0, groundY + 4, W, 1, 'rgba(56,189,248,0.25)');
     const pulseX = (tick * 11) % W;
-    px(pulseX, groundY - 5, 8, 2, '#4ade80');
+    px(pulseX, groundY + 3, 7, 1, '#4ade80');
   } else if (biome === 'canyon') {
     const horizon = Math.floor(H * 0.56);
     drawDitherSky(ctx, W, 0, horizon, ['#1c0605', '#4a120a', '#8c280e', '#d95216']);
