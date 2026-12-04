@@ -534,62 +534,107 @@
   .teacher-table th { background: #091020; color: var(--accent); }
 
 
-  /* --- V5.3 ASTRO BOOSTER OPENING (POKEMON TCG SPACE STYLE) & HINTS --- */
+  /* --- V5.3 ASTRO BOOSTER OPENING (WIDE 2-PANEL COLLECTOR STAGE) & HINTS --- */
   .hint-code-box {
     background: #040814; border: 1px solid #38bdf8; border-left: 4px solid #facc15;
     border-radius: 6px; padding: 7px 10px; margin: 5px 0; color: #e2e8f0;
     font-size: 0.78rem; white-space: pre-wrap; line-height: 1.45;
   }
   .booster-stage {
-    position: relative; width: 100%; max-width: 440px; min-height: 440px;
-    background: radial-gradient(circle at 50% 42%, #172554 0%, #090f24 58%, #040712 100%);
-    border: 2px solid #38bdf8; border-radius: 16px; padding: 20px 18px;
+    position: relative; width: 100%; max-width: 720px; min-height: 450px;
+    background: radial-gradient(circle at 50% 38%, #1e293b 0%, #0f172a 55%, #070b14 100%);
+    border: 1.5px solid #38bdf8; border-radius: 16px; padding: 20px 22px;
     display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-    overflow: hidden; box-shadow: 0 0 60px rgba(56,189,248,0.35);
+    overflow: hidden; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75), 0 0 40px rgba(56, 189, 248, 0.22);
     text-align: center;
   }
-  .booster-header { z-index: 5; }
-  .booster-header h2 { color: #facc15; font-size: 1.05rem; letter-spacing: 1.5px; text-shadow: 0 0 12px rgba(250,204,21,0.5); }
-  .booster-header p { color: #94a3b8; font-size: 0.74rem; margin-top: 3px; }
-  .booster-center {
-    position: relative; width: 240px; height: 300px; display: flex;
-    align-items: center; justify-content: center; margin: 12px 0; perspective: 1000px; z-index: 4;
+  .booster-header { z-index: 5; margin-bottom: 6px; }
+  .booster-header h2 { color: #f8fafc; font-size: 1.15rem; font-weight: 800; letter-spacing: 1.5px; }
+  .booster-header p { color: #94a3b8; font-size: 0.76rem; margin-top: 3px; }
+  .booster-arena {
+    position: relative; width: 100%; display: grid; grid-template-columns: 1fr 1fr;
+    gap: 18px; align-items: center; justify-items: center; margin: 10px 0; z-index: 4;
+  }
+  @media (max-width: 640px) {
+    .booster-arena { grid-template-columns: 1fr; gap: 14px; }
+  }
+  .booster-pack-col, .booster-card-col {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 315px; width: 100%;
+  }
+  .astro-pack-wrap {
+    position: relative; width: 206px; height: 288px; display: flex;
+    align-items: center; justify-content: center;
+  }
+  .astro-torn-cap {
+    position: absolute; top: -6px; left: 0; right: 0; height: 34px; z-index: 8;
+    background: repeating-linear-gradient(90deg, #facc15 0px, #facc15 8px, #d97706 8px, #d97706 16px);
+    border: 1.5px solid #fef08a; border-radius: 8px 8px 3px 3px;
+    color: #0f172a; font-weight: 800; font-size: 0.68rem; letter-spacing: 1px;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+  }
+  .astro-torn-cap.show {
+    animation: capFlyOff 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes capFlyOff {
+    0% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+    100% { opacity: 0; transform: translate(120px, -65px) rotate(28deg); }
   }
   .astro-pack {
-    position: relative; width: 200px; height: 280px; border-radius: 12px; cursor: pointer;
-    background: linear-gradient(145deg, #0f172a 0%, #1e3a8a 38%, #6d28d9 72%, #0f172a 100%);
-    border: 2px solid #7dd3fc; box-shadow: 0 12px 35px rgba(0,0,0,0.7), 0 0 28px rgba(56,189,248,0.45);
+    position: relative; width: 204px; height: 286px; border-radius: 13px; cursor: pointer;
+    background: linear-gradient(150deg, #0f172a 0%, #1d4ed8 42%, #6d28d9 78%, #090d1a 100%);
+    border: 2px solid #7dd3fc; box-shadow: 0 14px 36px rgba(0,0,0,0.75), 0 0 28px rgba(56,189,248,0.35);
     display: flex; flex-direction: column; align-items: center; justify-content: space-between;
     overflow: hidden; transition: transform 0.2s ease, box-shadow 0.2s ease;
     animation: packFloat 2.4s ease-in-out infinite;
   }
-  .astro-pack:hover { transform: scale(1.04) rotate(-1deg); box-shadow: 0 14px 40px rgba(0,0,0,0.8), 0 0 38px rgba(250,204,21,0.55); }
+  .astro-pack:hover { transform: scale(1.04) rotate(-1deg); box-shadow: 0 16px 42px rgba(0,0,0,0.85), 0 0 38px rgba(250,204,21,0.5); }
   .astro-pack::after {
     content: ""; position: absolute; inset: -40%; pointer-events: none;
     background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.28) 50%, transparent 65%);
     animation: foilSheen 2.8s linear infinite;
   }
+  .astro-pack.opened {
+    animation: none; cursor: default; opacity: 0.78;
+    border-style: dashed; border-color: #64748b;
+    box-shadow: inset 0 0 24px rgba(0,0,0,0.75);
+  }
+  .astro-pack.opened::after { display: none; }
   .astro-pack-top {
     width: 100%; height: 42px; background: repeating-linear-gradient(90deg, #facc15 0px, #facc15 8px, #d97706 8px, #d97706 16px);
     border-bottom: 3px dashed #0f172a; display: flex; align-items: center; justify-content: center;
-    color: #0f172a; font-weight: bold; font-size: 0.72rem; letter-spacing: 1px; z-index: 2;
+    color: #0f172a; font-weight: 800; font-size: 0.72rem; letter-spacing: 1px; z-index: 2;
     transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
   }
+  .astro-pack.opened .astro-pack-top { opacity: 0.22; height: 24px; }
   .astro-pack-body {
     flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
     padding: 10px; z-index: 2; gap: 6px;
   }
   .astro-pack-emblem {
-    width: 84px; height: 84px; border-radius: 50%;
-    background: radial-gradient(circle, rgba(56,189,248,0.35), rgba(15,23,42,0.85));
+    width: 82px; height: 82px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(56,189,248,0.35), rgba(15,23,42,0.88));
     border: 2px solid #facc15; display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 0 20px rgba(250,204,21,0.4);
+    box-shadow: 0 0 20px rgba(250,204,21,0.38);
   }
-  .astro-pack-title { color: #fef08a; font-size: 1rem; font-weight: bold; letter-spacing: 2px; text-shadow: 0 2px 6px #000; }
-  .astro-pack-sub { color: #bae6fd; font-size: 0.68rem; letter-spacing: 1px; }
+  .astro-pack-title { color: #fef08a; font-size: 1rem; font-weight: 800; letter-spacing: 1.5px; text-shadow: 0 2px 6px #000; }
+  .astro-pack-sub { color: #bae6fd; font-size: 0.68rem; letter-spacing: 1px; font-weight: 600; }
   .astro-pack-foot {
-    width: 100%; padding: 6px; background: rgba(4,7,18,0.75); color: #4ade80;
-    font-size: 0.66rem; font-weight: bold; border-top: 1px solid rgba(125,211,252,0.4); z-index: 2;
+    width: 100%; padding: 6px; background: rgba(4,7,18,0.82); color: #4ade80;
+    font-size: 0.66rem; font-weight: 700; border-top: 1px solid rgba(125,211,252,0.35); z-index: 2;
+  }
+  .booster-pack-caption {
+    margin-top: 8px; font-size: 0.72rem; color: #94a3b8;
+  }
+  .booster-placeholder {
+    width: 224px; height: 296px; border: 1.5px dashed #334155; border-radius: 14px;
+    background: rgba(9, 12, 18, 0.55); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 18px; gap: 10px;
+  }
+  .booster-slot-ring {
+    width: 54px; height: 54px; border-radius: 50%; border: 1.5px solid #38bdf8;
+    color: #38bdf8; display: flex; align-items: center; justify-content: center; font-size: 1.3rem;
   }
   .astro-pack.tearing { animation: packShake 0.45s ease-in-out forwards; pointer-events: none; }
   .astro-pack.tearing .astro-pack-top { transform: translate(110px, -45px) rotate(22deg); opacity: 0; }
@@ -604,7 +649,7 @@
     animation: starBurst 0.9s cubic-bezier(0.15, 0.85, 0.35, 1) forwards;
   }
   .booster-card-scene {
-    width: 220px; height: 292px; perspective: 1100px; display: none;
+    width: 228px; height: 298px; perspective: 1100px; display: none;
   }
   .booster-card-scene.show { display: block; animation: cardRise 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
   .booster-card-inner {
@@ -613,44 +658,44 @@
   }
   .booster-card-inner.flipped { transform: rotateY(180deg); }
   .booster-card-face {
-    position: absolute; inset: 0; backface-visibility: hidden; border-radius: 13px;
-    display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px;
+    position: absolute; inset: 0; backface-visibility: hidden; border-radius: 14px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 13px;
   }
   .booster-card-back {
     background: radial-gradient(circle at 50% 50%, #1e3a8a 0%, #0b132b 70%);
-    border: 3px solid #facc15; box-shadow: 0 0 26px rgba(250,204,21,0.45);
+    border: 2.5px solid #facc15; box-shadow: 0 0 26px rgba(250,204,21,0.45);
     justify-content: center; gap: 8px;
   }
   .booster-card-front {
     transform: rotateY(180deg);
-    background: linear-gradient(155deg, #101f3d, #070d1c);
-    border: 3px solid #38bdf8; box-shadow: 0 0 30px rgba(56,189,248,0.45);
+    background: linear-gradient(155deg, #131c31, #090d16);
+    border: 2.5px solid #38bdf8; box-shadow: 0 0 32px rgba(56,189,248,0.4);
     overflow: hidden;
   }
-  .booster-card-front.rar-rare { border-color: #22d3ee; box-shadow: 0 0 32px rgba(34,211,238,0.55); }
-  .booster-card-front.rar-epique { border-color: #c084fc; box-shadow: 0 0 36px rgba(192,132,252,0.65); background: linear-gradient(155deg, #220b3d, #0d1328); }
-  .booster-card-front.rar-legendaire { border-color: #facc15; box-shadow: 0 0 42px rgba(250,204,21,0.75); background: linear-gradient(155deg, #3b1d06, #1b1636, #0d1b36); }
+  .booster-card-front.rar-rare { border-color: #22d3ee; box-shadow: 0 0 32px rgba(34,211,238,0.5); }
+  .booster-card-front.rar-epique { border-color: #c084fc; box-shadow: 0 0 36px rgba(192,132,252,0.6); background: linear-gradient(155deg, #220b3d, #0d1328); }
+  .booster-card-front.rar-legendaire { border-color: #facc15; box-shadow: 0 0 42px rgba(250,204,21,0.7); background: linear-gradient(155deg, #2e1807, #19162e, #0c182e); }
   .booster-card-front.is-shiny::before {
     content: ""; position: absolute; inset: -30%; pointer-events: none;
-    background: linear-gradient(125deg, transparent 25%, rgba(250,204,21,0.35) 45%, rgba(56,189,248,0.35) 55%, rgba(192,132,252,0.35) 65%, transparent 80%);
+    background: linear-gradient(125deg, transparent 25%, rgba(250,204,21,0.32) 45%, rgba(56,189,248,0.32) 55%, rgba(192,132,252,0.32) 65%, transparent 80%);
     animation: foilSheen 2.1s linear infinite;
   }
   .booster-rar-pill {
-    font-size: 0.68rem; font-weight: bold; letter-spacing: 1.5px; padding: 2px 8px;
-    border-radius: 999px; background: rgba(15,23,42,0.85); border: 1px solid currentColor; z-index: 2;
+    font-size: 0.68rem; font-weight: 800; letter-spacing: 1.4px; padding: 2px 9px;
+    border-radius: 999px; background: rgba(15,23,42,0.88); border: 1px solid currentColor; z-index: 2;
   }
   .booster-card-art {
     width: 112px; height: 112px; border-radius: 10px; background: rgba(0,0,0,0.42);
     border: 1px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; z-index: 2;
   }
-  .booster-card-name { font-size: 0.95rem; font-weight: bold; color: #fef08a; z-index: 2; }
-  .booster-card-lore { font-size: 0.7rem; color: #cbd5e1; line-height: 1.35; z-index: 2; }
+  .booster-card-name { font-size: 0.96rem; font-weight: 800; color: #fef08a; z-index: 2; }
+  .booster-card-lore { font-size: 0.71rem; color: #cbd5e1; line-height: 1.35; z-index: 2; }
   .booster-new-tag {
-    font-size: 0.68rem; font-weight: bold; color: #041c0d; background: #4ade80;
-    padding: 2px 8px; border-radius: 4px; z-index: 2;
+    font-size: 0.68rem; font-weight: 800; color: #032116; background: #10b981;
+    padding: 2px 9px; border-radius: 4px; z-index: 2;
   }
-  .booster-new-tag.shiny { background: linear-gradient(90deg, #facc15, #fb923c); color: #1c1002; }
-  .booster-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; z-index: 5; min-height: 36px; }
+  .booster-new-tag.shiny { background: linear-gradient(90deg, #facc15, #f59e0b); color: #1c1002; }
+  .booster-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; z-index: 5; min-height: 38px; margin-top: 4px; }
   @keyframes packFloat { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
   @keyframes foilSheen { 0% { transform: translateX(-80%) rotate(12deg); } 100% { transform: translateX(80%) rotate(12deg); } }
   @keyframes packShake {
@@ -658,10 +703,10 @@
     25% { transform: scale(1.06) rotate(-4deg); }
     50% { transform: scale(1.08) rotate(4deg); }
     75% { transform: scale(1.05) rotate(-2deg); }
-    100% { transform: scale(0.82); opacity: 0; }
+    100% { transform: scale(0.96); }
   }
-  @keyframes flashBurst { 0% { opacity: 0; } 25% { opacity: 0.95; } 100% { opacity: 0; } }
-  @keyframes cardRise { 0% { transform: translateY(40px) scale(0.75); opacity: 0; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
+  @keyframes flashBurst { 0% { opacity: 0; } 25% { opacity: 0.9; } 100% { opacity: 0; } }
+  @keyframes cardRise { 0% { transform: translateY(24px) scale(0.82); opacity: 0; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
   @keyframes starBurst {
     0% { transform: translate(0, 0) scale(1); opacity: 1; }
     100% { transform: translate(var(--dx), var(--dy)) scale(0.2) rotate(180deg); opacity: 0; }
