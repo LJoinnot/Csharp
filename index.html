@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUPER C# : Odyssée du Code (Impératif & POO)</title>
+<script src="config.js" onerror="window.__NO_EXTERNAL_CONFIG=true"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ==================== AUTH SCREEN ==================== -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="auth-sprite" id="auth-hero-svg"></div>
+      <h1>SUPER C#</h1>
+      <p>Odyssée du Code — Impératif (100 + 3 ★) &amp; POO Only (80 + 2 ★)</p>
+      <p style="font-size:0.74rem;color:#fde68a;margin-top:3px;">Académie Spatiale Auralis — Terminal de Programmation C#</p>
+    </div>
+    <div id="code-auth-box" class="hidden" style="margin-bottom:10px;">
+      <div class="form-group">
+        <label for="inp-student-code">🔑 Code Personnel Élève (fourni par le professeur)</label>
+        <input type="text" id="inp-student-code" placeholder="Ex: 7K9P-2M" autocomplete="off" style="text-transform:uppercase;letter-spacing:2px;font-weight:bold;text-align:center;">
+      </div>
+      <p style="font-size:0.74rem;color:#94a3b8;text-align:center;margin-bottom:6px;">Ton identité (Prénom, Nom, Classe) est vérifiée automatiquement via ton code unique.</p>
+    </div>
+    <div id="local-auth-box">
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-new" onclick="switchAuthTab('new')">Nouvelle Partie</button>
+      <button class="tab-btn" id="tab-login" onclick="switchAuthTab('login')">Continuer / Connexion</button>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group"><label for="inp-fname">Prénom</label><input type="text" id="inp-fname" placeholder="Ex: Lucas" autocomplete="off"></div>
+      <div class="form-group"><label for="inp-lname">Nom</label><input type="text" id="inp-lname" placeholder="Ex: Martin" autocomplete="off"></div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group"><label for="inp-class">Classe (recommandé)</label><input type="text" id="inp-class" placeholder="Ex: 5TTi / 6TID" autocomplete="off"></div>
+      <div class="form-group"><label for="inp-pass">Mot de passe / Code (6 car. min.)</label><input type="password" id="inp-pass" placeholder="Ex: cosmo42" autocomplete="off"></div>
+    </div>
+    <div class="pw-warning" id="pw-warning">
+      <strong>SÉCURITÉ &amp; SAUVEGARDE :</strong> Ne réutilise <b>jamais</b> un vrai mot de passe personnel (email, banque, etc.). Ce code sert uniquement à séparer les sauvegardes locales en classe. Pense à exporter ta sauvegarde <code>.json</code> en fin de cours.
+    </div>
+        <div class="form-group hidden" id="class-code-wrap"><label for="inp-class-code">Code classe (donné par le professeur)</label><input type="text" id="inp-class-code" placeholder="Ex: 5TTI-2026" autocomplete="off"></div>
+    </div>
+    <div style="text-align:center;margin-bottom:6px;"><span class="cloud-badge" id="auth-cloud-badge">💾 Mode Local (hors-ligne)</span></div>
+    <button class="btn-primary" id="auth-submit" onclick="handleAuth()">DÉCOLLER (NOUVELLE PARTIE)</button>
+    <div style="text-align:center; margin-top:10px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+      <button class="btn-sec" onclick="document.getElementById('import-file-auth').click()">Importer une sauvegarde (.json)</button>
+      <button class="btn-sec hidden" id="btn-cancel-import" onclick="cancelPendingImport()">Annuler l'import</button>
+      <input type="file" id="import-file-auth" accept=".json" class="hidden" onchange="importSaveFile(event, true)">
+    </div>
+    <div class="auth-error" id="auth-error" role="alert"></div>
+    <div class="version-footer">SUPER C# v5.13.0 • Gamification &amp; Suivi Classe</div>
+  </div>
+</div>
+
+<!-- ==================== GAME SCREEN ==================== -->
+<div id="game-screen">
+  <div class="topbar">
+    <div class="hud-left">
+      <div class="campaign-switcher" role="tablist" aria-label="Campagnes">
+        <button class="camp-btn active imp" id="btn-camp-imp" onclick="switchCampaign('imp')">⚡ IMPÉRATIF (100+3★)</button>
+        <button class="camp-btn poo" id="btn-camp-poo" onclick="switchCampaign('poo')">🧬 POO ONLY (80+2★)</button>
+      </div>
+      <span class="hud-avatar-badge hidden" id="hud-avatar-badge" title="Avatar & titre équipés (modifiable dans l'onglet CARTES)"></span>
+      <span class="hud-badge">Cadet : <b id="hud-name" class="c-cyan"></b></span>
+      <span class="hud-badge">Vies : <b id="hud-hp" class="c-red">♥♥♥</b></span>
+      <span class="hud-badge">Score : <b id="hud-score" class="c-yellow">0</b></span>
+      <span class="hud-badge">Crédits : <b id="hud-coins" class="c-yellow">0</b></span>
+      <span class="hud-badge" title="Cristaux de la campagne active">Cristaux ★ : <b id="hud-stars" class="c-purple">0</b></span>
+      <span class="streak-badge hidden" id="hud-streak" title="Série de réussites du 1er coup (multiplicateur de crédits & XP)">🔥 x1</span>
+      <button class="hud-badge" id="save-indicator" onclick="retryCloudSyncIfNeeded()" title="État de sauvegarde et synchronisation" style="font-size:0.7rem;color:#4ade80;cursor:pointer;font-family:inherit;">💾 Sauvegardé</button>
+    </div>
+    <div class="hud-right">
+      <button class="btn-sec" id="btn-sprint" style="border-color:#f59e0b;color:#fcd34d;font-weight:600;" onclick="openSprintModal()" title="Défi chronométré de 5 minutes pour se mettre en route">⏱️ Sprint 5m</button>
+      <button class="btn-sec" id="btn-sandbox" onclick="openSandboxModal()" title="Bac à sable C# libre sans pénalité">Sandbox</button>
+      <button class="btn-sec" id="btn-vault" onclick="openVaultModal()">Défis</button>
+      <button class="btn-sec" id="btn-trophies" onclick="openTrophiesModal()" title="Salle des Trophées & Succès">Trophées</button>
+      <button class="btn-sec" id="btn-mastery" onclick="openMasteryModal()" title="Grille de maîtrise indicative par point de matière">Mon Bilan</button>
+      <button class="btn-sec" id="btn-quiz" style="border-color:#10b981;color:#6ee7b7;font-weight:600;" onclick="openEvalHub()">Évaluations</button>
+      <button class="btn-sec" id="btn-diploma" onclick="openDiploma()">Diplôme</button>
+      <button class="btn-sec hidden" id="btn-teacher-dash" style="border-color:#38bdf8;color:#7dd3fc;font-weight:bold;" onclick="openTeacherDashboard()">👨‍🏫 Prof</button>
+      <div class="topbar-menu-wrap">
+        <button class="btn-sec" id="btn-topbar-menu" onclick="toggleTopbarMenu(event)" aria-haspopup="true" aria-expanded="false">⚙️ Options ▾</button>
+        <div class="topbar-dropdown" id="topbar-dropdown" role="menu">
+          <button class="btn-sec" id="btn-music" onclick="toggleMusic()">♪ OFF</button>
+          <div class="vol-row"><span>🔊</span><input type="range" id="vol-slider" min="0" max="100" value="35" oninput="setMusicVolumePct(this.value)" aria-label="Volume musique"><span id="vol-label">35%</span></div>
+          <button class="btn-sec" id="btn-jukebox" onclick="cycleJukebox()">🎛️ Changer de piste</button>
+          <button class="btn-sec" id="btn-anim-toggle" onclick="toggleAnimations()">✨ Animations</button>
+          <button class="btn-sec" id="btn-scanlines-toggle" onclick="toggleScanlines()">📺 Scanlines OFF</button>
+          <button class="btn-sec" id="btn-projector-mode" onclick="toggleProjectorMode()">📽️ Mode Projecteur (F9)</button>
+          <button class="btn-sec" onclick="enableClassroomQuietMode()">🤫 Mode Classe (Silencieux)</button>
+          <hr>
+          <button class="btn-sec" onclick="closeTopbarMenu();exportSaveFile()">💾 Exporter sauv. (.json)</button>
+          <button class="btn-sec" onclick="closeTopbarMenu();document.getElementById('import-file-game').click()">📂 Importer sauv. (.json)</button>
+          <hr>
+          <button class="btn-danger" style="width:100%;text-align:left;" onclick="closeTopbarMenu();logout()">🚪 Déconnexion</button>
+        </div>
+      </div>
+      <input type="file" id="import-file-game" accept=".json" class="hidden" onchange="importSaveFile(event, false)">
+    </div>
+  </div>
+
+  <div class="xp-bar-wrap" id="xp-bar-wrap">
+    <span class="xp-rank-pill" id="xp-rank-pill">Niv. 1 • Cadet</span>
+    <div class="xp-track" title="Progression vers le niveau suivant"><div class="xp-fill" id="xp-fill"></div></div>
+    <span id="xp-text" style="color:#cbd5e1;white-space:nowrap;">0 / 250 XP</span>
+  </div>
+  <div class="persist-alert" id="persist-alert" role="alert"><span id="persist-alert-msg"></span><button class="btn-sec" onclick="hidePersistAlert()">OK</button></div>
+  <div class="remed-bar" id="remed-bar">
+    <span id="remed-bar-text">🎯 Parcours de remédiation actif</span>
+    <div style="display:flex;gap:6px;">
+      <button class="btn-sec" onclick="nextRemediationMission()">Exercice suivant ➜</button>
+      <button class="btn-sec" onclick="stopRemediationPath()">Quitter le parcours</button>
+    </div>
+  </div>
+  <div class="workspace">
+    <!-- LEFT: ARCADE IDE -->
+    <div class="ide-wrap">
+      <div class="term-titlebar">
+        <span id="ide-title">SUPER C# — Campagne Impérative</span>
+        <span class="mode-pill" id="engine-mode-badge">🧪 Simulateur local (Entraînement — Non certifiant)</span>
+        
+        <span style="color:var(--muted)">Ctrl+Entrée : Exécuter · Shift+Alt+F : Formater · Ctrl+/ : Commenter</span>
+      </div>
+      <div class="scene-banner" id="scene-banner">
+        <button class="btn-scene-toggle" id="btn-scene-toggle" onclick="toggleSceneSize()">▲ Réduire</button>
+        <canvas id="scene-canvas" width="240" height="100"></canvas>
+        <div class="scene-overlay">
+          <div class="scene-info">
+            <h2 id="scene-title">Secteur 1 : Base Auralis</h2>
+            <p id="scene-desc">Chargement...</p>
+          </div>
+          <div class="scene-loc-tag" id="scene-folder-tag">⚡ Impératif • 1.1</div>
+        </div>
+      </div>
+
+      <div class="mission-strip" id="mission-strip">
+        <div class="mission-strip-head">
+          <div id="mission-badges"></div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="btn-sec hidden" id="btn-load-certified" onclick="loadCertifiedCode()" title="Recharger ton dernier code certifié">📜 Code certifié</button>
+            <button class="btn-sec" id="btn-mission-hint" onclick="showMissionHint()">💡 Indice</button>
+            <button class="btn-sec" onclick="openDocForCurrentMission()">📖 Fiche Doc</button>
+          </div>
+        </div>
+        <div class="mission-objective" id="mission-objective"></div>
+        <div class="mission-shiny-rule" id="mission-shiny-rule"></div>
+      </div>
+
+      <div class="editor-toolbar">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <button class="btn-run" id="btn-run-code" onclick="runCurrentCode()">▶ Exécuter &amp; Tester (Ctrl+Entrée)</button>
+          <button class="btn-danger hidden" id="btn-cancel-run" onclick="cancelRunningWorker(true)">⏹ Annuler</button>
+          <button class="btn-next-mission hidden" id="btn-next-mission" onclick="goNextMission()">Mission suivante ➜</button>
+        </div>
+        <div style="display:flex;gap:5px;">
+          <button class="btn-sec" id="btn-uml-view" onclick="openUmlModal()" title="Schéma de classes UML généré en temps réel depuis ton code (POO)">UML</button>
+          <button class="btn-sec" onclick="openStepTracerModal()" title="Observer l'évolution des variables tour par tour (boucles & tableaux)">Pas à pas</button>
+          <button class="btn-sec" onclick="openHistoryDiffModal()" title="Comparer avec tes essais précédents (mini git diff)">Historique</button>
+          <button class="btn-sec" onclick="formatCurrentCode()" title="Indenter et formater le code C# (Shift+Alt+F)">Formater</button>
+          <button class="btn-sec" onclick="resetCurrentCode()" title="Revenir au code de départ">Réinitialiser</button>
+          <button class="btn-sec" id="btn-fullscreen-ide" onclick="toggleIdeFullscreen()" title="Plein écran éditeur">⛶ Plein écran</button>
+          <button class="btn-sec" onclick="clearConsole()">🧹 Effacer console</button>
+        </div>
+      </div>
+
+      <div class="editor-area-wrap">
+        <div id="line-numbers" aria-hidden="true">1</div>
+        <div class="editor-stack">
+          <pre id="code-highlight" aria-hidden="true"></pre>
+          <textarea id="code-editor" aria-label="Éditeur de code C#" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+        </div>
+      </div>
+
+      <div class="ide-statusbar" id="ide-statusbar" aria-hidden="true">
+        <div class="ide-statusbar-grp">
+          <span class="sb-pill" id="sb-pos">Ln 1, Col 1</span>
+          <span id="sb-brace" class="sb-ok">Accolades OK</span>
+        </div>
+        <div class="ide-statusbar-grp">
+          <span>4 espaces</span>
+          <span>UTF-8</span>
+          <span class="sb-pill">C#</span>
+        </div>
+      </div>
+      <div class="console-resizer" id="console-resizer" title="Glisser pour redimensionner la console"></div>
+      <div class="console-header">
+        <span>🖥️ CONSOLE C# &amp; TESTS AUTOMATIQUES</span>
+        <span id="console-status" class="c-muted">Prêt</span>
+      </div>
+      <div id="term-output" aria-live="polite"></div>
+    </div>
+
+    <!-- RIGHT: DOC / CARDS / SHOP / NOTES / SHINY + TREE MAP -->
+    <div class="side-column">
+      <div class="side-panel">
+        <div class="side-tabs" role="tablist">
+          <button class="side-tab active" id="stab-doc" onclick="switchSideTab('doc')">📖 DOC</button>
+          <button class="side-tab" id="stab-cards" onclick="switchSideTab('cards')">🃏 CARTES</button>
+          <button class="side-tab" id="stab-shop" onclick="switchSideTab('shop')">🏪 SHOP</button>
+          <button class="side-tab" id="stab-notes" onclick="switchSideTab('notes')">📝 NOTES</button>
+          <button class="side-tab" id="stab-shiny" onclick="switchSideTab('shiny')">★ SHINY</button>
+        </div>
+        <div class="side-content" id="scontent-doc"></div>
+        <div class="side-content hidden" id="scontent-cards"></div>
+        <div class="side-content hidden" id="scontent-shop"></div>
+        <div class="side-content hidden" id="scontent-notes">
+          <p class="c-muted" style="margin-bottom:6px;font-size:0.73rem;">Bloc-notes personnel (sauvegarde auto) :</p>
+          <textarea id="notes-area" aria-label="Bloc-notes" placeholder="Note ici tes idées d'algorithmes, traces d'exécution..."></textarea>
+        </div>
+        <div class="side-content hidden" id="scontent-shiny"></div>
+      </div>
+
+      <div class="permanent-map-panel">
+        <div class="perm-map-header">
+          <span id="map-title">🌳 CARTE DES MISSIONS</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span id="map-counter" style="color:#facc15;">0/100 (+0★)</span>
+            <button class="btn-sec" id="btn-map-mode" style="padding:1px 6px;font-size:0.66rem;" onclick="toggleMapA11y()">Liste clavier</button>
+          </div>
+        </div>
+        <div class="perm-map-body">
+          <canvas id="galaxy-map-canvas" width="350" height="320"></canvas>
+          <div id="a11y-map-list" class="a11y-map-list hidden" role="navigation" aria-label="Liste des missions"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== CHAMBRE FORTE MODAL ==================== -->
+<div id="vault-modal" class="modal-bg" role="dialog" aria-modal="true" onclick="if(event.target.id==='vault-modal')this.style.display='none'">
+  <div class="quiz-card" style="max-width:640px;">
+    <div class="quiz-header">
+      <div>
+        <h2 style="color:#c084fc;font-size:1.08rem;">🔐 CHAMBRE FORTE — DÉFI BONUS (NON CERTIFIANT)</h2>
+        <p style="color:var(--muted);font-size:0.75rem;">Trace de tête ce programme C# compilable pour gagner des crédits, des cristaux et une carte secrète.</p>
+      </div>
+      <button class="btn-sec" onclick="document.getElementById('vault-modal').style.display='none'">Fermer</button>
+    </div>
+    <div class="quiz-body" id="vault-body"></div>
+    <div class="quiz-footer">
+      <div id="vault-status" style="font-size:0.8rem;color:#fde68a;"></div>
+      <button class="btn-primary" style="width:auto;padding:8px 18px;margin:0;" onclick="submitVaultAnswer()">Vérifier ma trace</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== DIPLOMA MODAL ==================== -->
+<div id="diploma-modal" class="modal-bg" role="dialog" aria-modal="true">
+  <div class="diploma-card">
+    <div id="diploma-svg" style="display:flex;justify-content:center;gap:16px;margin-bottom:8px;"></div>
+    <p style="letter-spacing:3px;color:#94a3b8;font-size:0.76rem;">ACADÉMIE SPATIALE AURALIS — BILAN &amp; DIPLÔME SUPER C#</p>
+    <h1 id="diploma-title">DIPLÔME SUPER C#</h1>
+    <p>Décerné à</p>
+    <div class="diploma-name" id="diploma-student"></div>
+    <p id="diploma-subtitle" style="color:#cbd5e1;font-size:0.88rem;margin-bottom:8px;"></p>
+    <div id="diploma-stats" style="font-size:0.8rem;color:#94a3b8;margin-bottom:8px;"></div>
+    <div class="diploma-code" id="diploma-cert"></div>
+    <p style="font-size:0.7rem;color:#64748b;">Identifiant de suivi local (la certification officielle relève de la validation par ton professeur).</p>
+    <div id="diploma-cards" class="diploma-cards-grid"></div>
+    <div id="diploma-drive-status" class="no-print" style="font-size:0.78rem;color:#38bdf8;margin-top:6px;"></div>
+    <div class="no-print" style="margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn-primary" style="width:auto;padding:9px 18px;" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      <button class="btn-sec" style="padding:9px 14px;border-color:#38bdf8;color:#38bdf8;" onclick="downloadDiplomaPDF()">💾 Télécharger (.pdf)</button>
+      <button class="btn-sec" style="padding:9px 14px;border-color:#4ade80;color:#4ade80;" onclick="uploadToTeacherServer(true, true)">☁️ Envoyer vers Drive</button>
+      <button class="btn-sec" style="padding:9px 14px;" onclick="document.getElementById('diploma-modal').style.display='none'">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== CENTRE D'ÉVALUATIONS & EXAMENS ==================== -->
+<div id="quiz-modal" class="modal-bg" role="dialog" aria-modal="true">
+  <div class="quiz-card" style="max-width:860px;">
+    <div class="quiz-header">
+      <div>
+        <h2 id="quiz-title" style="color:var(--accent);font-size:1.08rem;">📝 CENTRE D'ÉVALUATIONS SUPER C#</h2>
+        <p id="quiz-sub" style="color:var(--muted);font-size:0.75rem;">Formatifs (entraînement illimité) &amp; Sommatifs (déverrouillés par code professeur, 1 seul essai).</p>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn-sec hidden" id="btn-eval-back" onclick="backToEvalHub()">← Retour liste</button>
+        <button class="btn-sec" id="btn-eval-close" onclick="closeEvalModal()">Fermer</button>
+      </div>
+    </div>
+    <div class="exam-banner hidden" id="exam-banner">
+      <span>🛡️ MODE EXAMEN SOMMATIF — 1 SEUL ESSAI — DOC MASQUÉE</span>
+      <span id="exam-timer">⏱️ 30:00</span>
+      <span id="exam-alttab">👁️ Sorties d'onglet : 0</span>
+      <span id="exam-pastes">📋 Collages : 0</span>
+    </div>
+    <div class="exam-pills-bar hidden" id="exam-pills-bar"></div>
+    <div class="quiz-body" id="quiz-body"></div>
+    <div class="quiz-footer" id="quiz-footer">
+      <div id="quiz-score-banner" style="font-size:0.84rem;font-weight:bold;color:#facc15;">Choisis un test formatif ou déverrouille un sommatif.</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-sec hidden" id="btn-quiz-retry" style="border-color:#38bdf8;color:#7dd3fc;padding:8px 14px;font-weight:bold;" onclick="retryActiveFormatif()">🔄 Refaire ce formatif</button>
+        <button class="btn-primary hidden" id="btn-quiz-submit" style="width:auto;padding:8px 18px;margin:0;" onclick="submitActiveEval()">Valider mes réponses</button>
+        <button class="btn-sec hidden" id="btn-quiz-diploma" style="border-color:#facc15;color:#facc15;padding:8px 14px;" onclick="closeEvalModal();openDiploma();">🎓 Ouvrir le Diplôme</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ASTRO BOOSTER OPENING MODAL ==================== -->
+<div id="booster-modal" class="modal-bg" role="dialog" aria-modal="true" style="z-index:2250;">
+  <div class="booster-stage" id="booster-stage">
+    <div class="booster-flash" id="booster-flash"></div>
+    <div class="booster-particles" id="booster-particles"></div>
+    <div class="booster-header">
+      <h2 id="booster-title">✨ BOOSTER ASTRO AURALIS ✨</h2>
+      <p id="booster-sub">Clique sur le paquet pour le déchirer et révéler ta carte !</p>
+    </div>
+    <div class="booster-center">
+      <div class="astro-pack" id="astro-pack" onclick="ripAstroBooster()" title="Cliquer pour déchirer le booster">
+        <div class="astro-pack-top">✂️ DÉCHIRER ICI ✂️</div>
+        <div class="astro-pack-body">
+          <div class="astro-pack-emblem" id="astro-pack-emblem"></div>
+          <div class="astro-pack-title">SUPER C#</div>
+          <div class="astro-pack-sub" id="astro-pack-edition">ÉDITION ASTRO</div>
+        </div>
+        <div class="astro-pack-foot">★ 1 CARTE COLLECTOR • CHANCE HOLO ★</div>
+      </div>
+      <div class="booster-card-scene" id="booster-card-scene">
+        <div class="booster-card-inner" id="booster-card-inner" onclick="flipBoosterCardIfReady()">
+          <div class="booster-card-face booster-card-back">
+            <div style="font-size:2.2rem;">🌌</div>
+            <div style="color:#facc15;font-weight:bold;letter-spacing:2px;font-size:0.9rem;">AURALIS TCG</div>
+            <div style="color:#7dd3fc;font-size:0.68rem;">Clique pour retourner</div>
+          </div>
+          <div class="booster-card-face booster-card-front" id="booster-card-front">
+            <div class="booster-rar-pill" id="booster-rar-pill">COMMUNE</div>
+            <div class="booster-card-art" id="booster-card-art"></div>
+            <div class="booster-card-name" id="booster-card-name"></div>
+            <div class="booster-card-lore" id="booster-card-lore"></div>
+            <div class="booster-new-tag" id="booster-new-tag">NOUVELLE CARTE !</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="booster-actions" id="booster-actions">
+      <button class="btn-primary" style="width:auto;padding:8px 18px;margin:0;" id="btn-booster-rip" onclick="ripAstroBooster()">✂️ Déchirer le booster</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== CARD ZOOM MODAL ==================== -->
+<div id="card-modal" class="modal-bg" role="dialog" aria-modal="true" onclick="if(event.target.id==='card-modal')this.style.display='none'">
+  <div class="card-full" id="card-full-box">
+    <div id="card-full-rarity" style="font-size:0.72rem;letter-spacing:2px;color:#facc15;font-weight:bold;"></div>
+    <h2 id="card-full-name" style="margin-top:4px;color:#38bdf8;"></h2>
+    <div class="card-full-art" id="card-full-svg"></div>
+    <p id="card-full-lore" style="font-size:0.79rem;color:#cbd5e1;line-height:1.4;margin-bottom:9px;"></p>
+    <p id="card-full-hint" style="font-size:0.73rem;color:#94a3b8;background:rgba(0,0,0,0.3);padding:6px;border-radius:6px;"></p>
+    <div id="card-full-equip-wrap" style="margin-top:8px;"></div>
+    <div id="card-full-doc-wrap" style="margin-top:6px;"></div>
+    <button class="btn-sec" style="margin-top:10px;" onclick="document.getElementById('card-modal').style.display='none'">Fermer</button>
+  </div>
+</div>
+
+
+<!-- ==================== ESPACE PROFESSEUR MODAL (CHANTIER 07) ==================== -->
+<div id="teacher-modal" class="modal-bg" role="dialog" aria-modal="true">
+  <div class="quiz-card" style="max-width:920px;">
+    <div class="quiz-header">
+      <div>
+        <h2 style="color:#38bdf8;font-size:1.08rem;">👨‍🏫 ESPACE PROFESSEUR — GESTION CLASSES, EXAMENS &amp; CARNET</h2>
+        <p style="color:var(--muted);font-size:0.74rem;">Actions authentifiées côté serveur (Firebase Auth rôle teacher + API backend).</p>
+      </div>
+      <button class="btn-sec" onclick="closeModalById('teacher-modal')">Fermer</button>
+    </div>
+    <div class="quiz-body" id="teacher-body"></div>
+    <div class="quiz-footer">
+      <div id="teacher-status" style="font-size:0.78rem;color:#7dd3fc;">Prêt.</div>
+      <button class="btn-sec" onclick="refreshTeacherDashboard()">🔄 Actualiser</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== CONFIRMATION SOMMATIF MODAL ==================== -->
+<div id="exam-confirm-modal" class="modal-bg" role="dialog" aria-modal="true" style="z-index:2300;">
+  <div class="quiz-card" style="max-width:480px;">
+    <div class="quiz-header">
+      <h2 style="color:#facc15;font-size:1rem;">⚠️ Confirmer la soumission définitive</h2>
+    </div>
+    <div class="quiz-body" id="exam-confirm-body" style="font-size:0.84rem;line-height:1.5;"></div>
+    <div class="quiz-footer">
+      <button class="btn-sec" onclick="closeExamConfirmModal()">Revenir à l'examen</button>
+      <button class="btn-primary" style="width:auto;padding:8px 16px;margin:0;" onclick="confirmAndSubmitSommatif()">Envoyer définitivement</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ==================== BAC À SABLE C# (SANDBOX) MODAL ==================== -->
+<div id="sandbox-modal" class="modal-bg" role="dialog" aria-modal="true" onclick="if(event.target.id==='sandbox-modal')closeSandboxModal()">
+  <div class="quiz-card" style="max-width:800px;">
+    <div class="quiz-header">
+      <div>
+        <h2 style="color:#38bdf8;font-size:1.06rem;">🧪 BAC À SABLE C# (SANDBOX LIBRE)</h2>
+        <p style="color:var(--muted);font-size:0.74rem;">Teste tes idées, boucles ou classes librement — aucune pénalité de vies. (Ctrl+Entrée pour exécuter)</p>
+      </div>
+      <button class="btn-sec" onclick="closeSandboxModal()">Fermer</button>
+    </div>
+    <div class="quiz-body">
+      <textarea id="sandbox-editor" class="exam-code-area" style="min-height:220px;" spellcheck="false" autocomplete="off"></textarea>
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center;">
+        <button class="btn-run" onclick="runSandboxCode()">▶ Exécuter (Ctrl+Entrée)</button>
+        <button class="btn-sec" onclick="resetSandboxCode()">↺ Code par défaut</button>
+        <button class="btn-sec" onclick="document.getElementById('sandbox-output').innerHTML=''">🧹 Effacer sortie</button>
+        <span id="sandbox-status" class="c-muted" style="font-size:0.74rem;margin-left:auto;">Prêt</span>
+      </div>
+      <div id="sandbox-output" class="sandbox-console">Clique sur « ▶ Exécuter » pour voir la sortie de Console.WriteLine.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SALLE DES TROPHÉES MODAL (V5.8) ==================== -->
+<div id="trophies-modal" class="modal-bg" role="dialog" aria-modal="true" onclick="if(event.target.id==='trophies-modal')this.style.display='none'">
+  <div class="quiz-card" style="max-width:780px;">
+    <div class="quiz-header">
+      <div>
+        <h2 style="color:#facc15;font-size:1.06rem;">🏆 SALLE DES TROPHÉES &amp; RÉFLEXES PRO</h2>
+        <p style="color:var(--muted);font-size:0.74rem;">Débloque des succès en appliquant de vraies bonnes pratiques C# pour gagner des crédits bonus.</p>
+      </div>
+      <button class="btn-sec" onclick="document.getElementById('trophies-modal').style.display='none'">Fermer</button>
+    </div>
+    <div class="quiz-body" id="trophies-body"></div>
+    <div class="quiz-footer">
+      <div id="trophies-summary" style="font-size:0.8rem;color:#fcd34d;"></div>
+      <button class="btn-sec" onclick="document.getElementById('trophies-modal').style.display='none'">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== HISTORIQUE DES ESSAIS (MINI GIT DIFF) MODAL ==================== -->
+<div id="diff-modal" class="modal-bg" role="dialog" aria-modal="true" onclick="if(event.target.id==='diff-modal')this.style.display='none'">
+  <div class="quiz-card" style="max-width:780px;">
+    <div class="quiz-header">
+      <div>
+        <h2 style="color:#38bdf8;font-size:1.06rem;">🕒 HISTORIQUE DES ESSAIS (MINI GIT DIFF)</h2>
+        <p style="color:var(--muted);font-size:0.74rem;">Compare ton code actuel avec tes 3 derniers essais sur cette mission (lecture seule).</p>
+      </div>
+      <button class="btn-sec" onclick="document.getElementById('diff-modal').style.display='none'">Fermer</button>
+    </div>
+    <div class="quiz-body" id="diff-body"></div>
+    <div class="quiz-footer">
+      <div style="font-size:0.75rem;color:#94a3b8;">Vert (+) : lignes ajoutées · Rouge (-) : lignes retirées</div>
+      <button class="btn-sec" onclick="document.getElementById('diff-modal').style.display='none'">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== GRILLE DE MAÎTRISE INDICATIVE (V5.10) ==================== -->
+<div id="mastery-modal" class="modal-bg" role="dialog" aria-modal="true" onclick="if(event.target.id==='mastery-modal')this.style.display='none'">
+  <div class="quiz-card" style="max-width:880px;">
+    <div class="quiz-header">
+      <div>
+        <h2 style="color:#38bdf8;font-size:1.06rem;">📊 MON BILAN — GRILLE DE MAÎTRISE PAR MATIÈRE</h2>
+        <p style="color:var(--muted);font-size:0.74rem;">Auto-positionnement indicatif sur chaque chapitre de la campagne active.</p>
+      </div>
+      <button class="btn-sec" onclick="document.getElementById('mastery-modal').style.display='none'">Fermer</button>
+    </div>
+    <div class="quiz-body" id="mastery-body"></div>
+    <div class="quiz-footer">
+      <div id="mastery-footer-info" style="font-size:0.76rem;color:#94a3b8;"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-run" style="padding:6px 12px;font-size:0.76rem;" onclick="startRemediationPath()">🎯 Lancer un parcours de remédiation (3 exos)</button>
+        <button class="btn-sec" onclick="document.getElementById('mastery-modal').style.display='none'">Fermer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TRACEUR PAS-À-PAS MODAL (V5.11) ==================== -->
+<div id="tracer-modal" class="modal-bg" role="dialog" aria-modal="true" onclick="if(event.target.id==='tracer-modal')this.style.display='none'">
+  <div class="quiz-card" style="max-width:820px;">
+    <div class="quiz-header">
+      <div>
+        <h2 style="color:#38bdf8;font-size:1.06rem;">🔍 TRACEUR PAS-À-PAS (ÉVOLUTION DES VARIABLES)</h2>
+        <p style="color:var(--muted);font-size:0.74rem;">Visualise la valeur de tes variables locales à chaque tour de boucle (max 40 tours).</p>
+      </div>
+      <button class="btn-sec" onclick="document.getElementById('tracer-modal').style.display='none'">Fermer</button>
+    </div>
+    <div class="quiz-body" id="tracer-body"></div>
+    <div class="quiz-footer">
+      <div id="tracer-status" style="font-size:0.76rem;color:#94a3b8;">Les valeurs modifiées entre deux tours apparaissent en ambre.</div>
+      <button class="btn-sec" onclick="document.getElementById('tracer-modal').style.display='none'">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SPRINT 5 MINUTES (DÉFI DU JOUR) MODAL (V5.11) ==================== -->
+<div id="sprint-modal" class="modal-bg" role="dialog" aria-modal="true" onclick="if(event.target.id==='sprint-modal')closeSprintModal()">
+  <div class="quiz-card" style="max-width:800px;">
+    <div class="quiz-header">
+      <div>
+        <h2 style="color:#fcd34d;font-size:1.06rem;">⏱️ DÉFI DU JOUR — SPRINT 5 MINUTES</h2>
+        <p style="color:var(--muted);font-size:0.74rem;">1 trace mentale + 1 mini-fonction C# pour activer tes réflexes en début de cours.</p>
+      </div>
+      <button class="btn-sec" onclick="closeSprintModal()">Fermer</button>
+    </div>
+    <div class="quiz-body" id="sprint-body"></div>
+    <div class="quiz-footer">
+      <div id="sprint-footer-info" style="font-size:0.78rem;color:#fcd34d;">Prêt à lancer le chrono ?</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-primary hidden" id="btn-sprint-submit" style="width:auto;padding:8px 16px;margin:0;" onclick="submitSprintChallenge()">Valider le Sprint</button>
+        <button class="btn-sec" onclick="closeSprintModal()">Fermer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SCHÉMA UML AUTOMATIQUE MODAL (V5.12) ==================== -->
+<div id="uml-modal" class="modal-bg" role="dialog" aria-modal="true" onclick="if(event.target.id==='uml-modal')this.style.display='none'">
+  <div class="quiz-card" style="max-width:860px;">
+    <div class="quiz-header">
+      <div>
+        <h2 style="color:#38bdf8;font-size:1.06rem;">📐 SCHÉMA UML — DIAGRAMME DE CLASSES EN TEMPS RÉEL</h2>
+        <p style="color:var(--muted);font-size:0.74rem;">Généré automatiquement depuis ton code C# (+ public · - private · # protected · ──▷ héritage).</p>
+      </div>
+      <button class="btn-sec" onclick="document.getElementById('uml-modal').style.display='none'">Fermer</button>
+    </div>
+    <div class="quiz-body" id="uml-body"></div>
+    <div class="quiz-footer">
+      <div style="font-size:0.75rem;color:#94a3b8;">Astuce : modifie ton code puis rouvre UML pour vérifier ton encapsulation et tes héritages.</div>
+      <button class="btn-sec" onclick="document.getElementById('uml-modal').style.display='none'">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== DÉFENSE ORALE / QUIZ FLASH MODAL (V5.12) ==================== -->
+<div id="flash-modal" class="modal-bg" role="dialog" aria-modal="true">
+  <div class="quiz-card" style="max-width:600px;">
+    <div class="quiz-header">
+      <div>
+        <h2 style="color:#fcd34d;font-size:1.04rem;">🎤 DÉFENSE FLASH — VÉRIFICATION DE COMPRÉHENSION</h2>
+        <p style="color:var(--muted);font-size:0.74rem;">Réponds en 15 secondes pour confirmer que tu maîtrises le code que tu viens d'écrire (+15 cr).</p>
+      </div>
+      <span class="flash-timer-pill" id="flash-timer-pill">15s</span>
+    </div>
+    <div class="quiz-body" id="flash-body"></div>
+    <div class="quiz-footer">
+      <div id="flash-status" style="font-size:0.78rem;color:#94a3b8;">Choisis une réponse.</div>
+      <button class="btn-sec" onclick="closeFlashQuizModal()">Passer / Fermer</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="data/docs-cards-evals.js"></script>
+<script src="data/missions-imp.js"></script>
+<script src="data/missions-poo.js"></script>
+<script src="engine/media.js"></script>
+<script src="engine/csharp-sim.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
