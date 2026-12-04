@@ -51,7 +51,7 @@
       <input type="file" id="import-file-auth" accept=".json" class="hidden" onchange="importSaveFile(event, true)">
     </div>
     <div class="auth-error" id="auth-error" role="alert"></div>
-    <div class="version-footer">SUPER C# v5.13.1 • Gamification &amp; Suivi Classe</div>
+    <div class="version-footer">SUPER C# v5.13.2 • Gamification &amp; Suivi Classe</div>
   </div>
 </div>
 
@@ -310,37 +310,50 @@
     <div class="booster-particles" id="booster-particles"></div>
     <div class="booster-header">
       <h2 id="booster-title">✨ BOOSTER ASTRO AURALIS ✨</h2>
-      <p id="booster-sub">Clique sur le paquet pour le déchirer et révéler ta carte !</p>
+      <p id="booster-sub">Clique sur le paquet pour le déchirer et révéler ta carte collector !</p>
     </div>
-    <div class="booster-center">
-      <div class="astro-pack" id="astro-pack" onclick="ripAstroBooster()" title="Cliquer pour déchirer le booster">
-        <div class="astro-pack-top">✂️ DÉCHIRER ICI ✂️</div>
-        <div class="astro-pack-body">
-          <div class="astro-pack-emblem" id="astro-pack-emblem"></div>
-          <div class="astro-pack-title">SUPER C#</div>
-          <div class="astro-pack-sub" id="astro-pack-edition">ÉDITION ASTRO</div>
+    <div class="booster-arena">
+      <div class="booster-pack-col">
+        <div class="astro-pack-wrap" id="astro-pack-wrap">
+          <div class="astro-torn-cap" id="astro-torn-cap">✂️ COUVERCLE DÉCHIRÉ ✂️</div>
+          <div class="astro-pack" id="astro-pack" onclick="ripAstroBooster()" title="Cliquer pour déchirer le booster">
+            <div class="astro-pack-top">✂️ DÉCHIRER ICI ✂️</div>
+            <div class="astro-pack-body">
+              <div class="astro-pack-emblem" id="astro-pack-emblem"></div>
+              <div class="astro-pack-title">ASTRO AURALIS</div>
+              <div class="astro-pack-sub" id="astro-pack-edition">ÉDITION IMPÉRATIF ★</div>
+            </div>
+            <div class="astro-pack-foot">★ CARTE COLLECTOR • HOLO SHINY ★</div>
+          </div>
         </div>
-        <div class="astro-pack-foot">★ 1 CARTE COLLECTOR • CHANCE HOLO ★</div>
+        <div class="booster-pack-caption" id="booster-pack-caption">Paquet scellé • Clique pour ouvrir</div>
       </div>
-      <div class="booster-card-scene" id="booster-card-scene">
-        <div class="booster-card-inner" id="booster-card-inner" onclick="flipBoosterCardIfReady()">
-          <div class="booster-card-face booster-card-back">
-            <div style="font-size:2.2rem;">🌌</div>
-            <div style="color:#facc15;font-weight:bold;letter-spacing:2px;font-size:0.9rem;">AURALIS TCG</div>
-            <div style="color:#7dd3fc;font-size:0.68rem;">Clique pour retourner</div>
+
+      <div class="booster-card-col">
+        <div class="booster-card-scene" id="booster-card-scene">
+          <div class="booster-card-inner" id="booster-card-inner" onclick="flipBoosterCardIfReady()">
+            <div class="booster-card-face booster-card-back">
+              <div style="font-size:2.4rem;">🌌</div>
+              <div style="color:#facc15;font-weight:800;letter-spacing:2px;font-size:0.95rem;">AURALIS TCG</div>
+              <div style="color:#7dd3fc;font-size:0.72rem;">Révélation en cours...</div>
+            </div>
+            <div class="booster-card-face booster-card-front" id="booster-card-front">
+              <div class="booster-rar-pill" id="booster-rar-pill">COMMUNE</div>
+              <div class="booster-card-art" id="booster-card-art"></div>
+              <div class="booster-card-name" id="booster-card-name"></div>
+              <div class="booster-card-lore" id="booster-card-lore"></div>
+              <div class="booster-new-tag" id="booster-new-tag">NOUVELLE CARTE !</div>
+            </div>
           </div>
-          <div class="booster-card-face booster-card-front" id="booster-card-front">
-            <div class="booster-rar-pill" id="booster-rar-pill">COMMUNE</div>
-            <div class="booster-card-art" id="booster-card-art"></div>
-            <div class="booster-card-name" id="booster-card-name"></div>
-            <div class="booster-card-lore" id="booster-card-lore"></div>
-            <div class="booster-new-tag" id="booster-new-tag">NOUVELLE CARTE !</div>
-          </div>
+        </div>
+        <div class="booster-placeholder" id="booster-placeholder">
+          <div class="booster-slot-ring">✦</div>
+          <div style="color:#94a3b8;font-size:0.78rem;line-height:1.45;">Déchire le booster à gauche pour faire apparaître ta carte collector.</div>
         </div>
       </div>
     </div>
     <div class="booster-actions" id="booster-actions">
-      <button class="btn-primary" style="width:auto;padding:8px 18px;margin:0;" id="btn-booster-rip" onclick="ripAstroBooster()">✂️ Déchirer le booster</button>
+      <button class="btn-primary" style="width:auto;padding:9px 20px;margin:0;" id="btn-booster-rip" onclick="ripAstroBooster()">✂️ Déchirer le booster</button>
     </div>
   </div>
 </div>
