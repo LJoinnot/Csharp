@@ -1907,22 +1907,28 @@ function openAstroBoosterModal(cardMeta, isShiny, isUpgrade) {
   activeBooster = { card: cardMeta, isShiny: !!isShiny, isUpgrade: !!isUpgrade, phase: 'sealed' };
   const modal = document.getElementById('booster-modal');
   const pack = document.getElementById('astro-pack');
+  const cap = document.getElementById('astro-torn-cap');
   const scene = document.getElementById('booster-card-scene');
+  const placeholder = document.getElementById('booster-placeholder');
   const inner = document.getElementById('booster-card-inner');
   const front = document.getElementById('booster-card-front');
   const flash = document.getElementById('booster-flash');
   const parts = document.getElementById('booster-particles');
   const emblem = document.getElementById('astro-pack-emblem');
   const ed = document.getElementById('astro-pack-edition');
+  const caption = document.getElementById('booster-pack-caption');
 
-  if (emblem) emblem.innerHTML = makeSVG(SPRITES.cosmo, 58);
+  if (emblem) emblem.innerHTML = makeSVG(SPRITES.cosmo, 56);
   if (ed) ed.textContent = getCamp() === 'imp' ? 'ÉDITION IMPÉRATIF ★' : 'ÉDITION POO ASTRO ★';
+  if (caption) caption.textContent = 'Paquet scellé • Clique pour déchirer';
   document.getElementById('booster-title').textContent = '✨ BOOSTER ASTRO AURALIS ✨';
-  document.getElementById('booster-sub').textContent = 'Clique sur le paquet pour le déchirer et révéler ta carte !';
+  document.getElementById('booster-sub').textContent = 'Clique sur le paquet pour le déchirer et révéler ta carte collector !';
 
+  if (cap) cap.className = 'astro-torn-cap';
   pack.className = 'astro-pack';
   pack.style.display = 'flex';
   scene.className = 'booster-card-scene';
+  if (placeholder) placeholder.style.display = 'flex';
   inner.className = 'booster-card-inner';
   flash.className = 'booster-flash';
   parts.innerHTML = '';
@@ -1943,7 +1949,7 @@ function openAstroBoosterModal(cardMeta, isShiny, isUpgrade) {
   tag.textContent = isUpgrade ? '✨ UPGRADE ★ SHINY !' : (isShiny ? '✨ CARTE HOLO SHINY !' : '🃏 NOUVELLE CARTE !');
 
   document.getElementById('booster-actions').innerHTML =
-    `<button class="btn-primary" style="width:auto;padding:8px 18px;margin:0;" onclick="ripAstroBooster()">✂️ Déchirer le booster</button>`;
+    `<button class="btn-primary" style="width:auto;padding:9px 20px;margin:0;" id="btn-booster-rip" onclick="ripAstroBooster()">✂️ Déchirer le booster</button>`;
   modal.style.display = 'flex';
 }
 
@@ -1953,11 +1959,11 @@ function spawnBoosterStars(isShiny, rar) {
   parts.innerHTML = '';
   const cols = isShiny ? ['#facc15','#fef08a','#38bdf8','#c084fc','#4ade80']
     : (rar === 'LÉGENDAIRE' ? ['#facc15','#fb923c','#fef08a'] : ['#38bdf8','#7dd3fc','#c084fc','#f8fafc']);
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 28; i++) {
     const s = document.createElement('div');
     s.className = 'b-star';
-    const angle = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.25;
-    const dist = 85 + Math.random() * 115;
+    const angle = (Math.PI * 2 * i) / 28 + (Math.random() - 0.5) * 0.25;
+    const dist = 95 + Math.random() * 130;
     s.style.setProperty('--dx', `${Math.round(Math.cos(angle) * dist)}px`);
     s.style.setProperty('--dy', `${Math.round(Math.sin(angle) * dist)}px`);
     s.style.background = cols[i % cols.length];
@@ -1970,20 +1976,31 @@ function ripAstroBooster() {
   if (!activeBooster || activeBooster.phase !== 'sealed') return;
   activeBooster.phase = 'tearing';
   const pack = document.getElementById('astro-pack');
+  const cap = document.getElementById('astro-torn-cap');
   const flash = document.getElementById('booster-flash');
   const scene = document.getElementById('booster-card-scene');
-  document.getElementById('booster-actions').innerHTML = `<span style="color:#7dd3fc;font-size:0.78rem;">✨ Ouverture en cours...</span>`;
+  const placeholder = document.getElementById('booster-placeholder');
+  const caption = document.getElementById('booster-pack-caption');
+  document.getElementById('booster-actions').innerHTML = `<span style="color:#7dd3fc;font-size:0.78rem;">✨ Déchirure du paquet...</span>`;
   sfx('pack_rip');
+  if (cap && animsEnabled) cap.classList.add('show');
   pack.classList.add('tearing');
 
   const delay = animsEnabled ? 420 : 60;
   setTimeout(() => {
     flash.classList.add('active');
-    pack.style.display = 'none';
+    pack.className = 'astro-pack opened';
+    if (caption) caption.textContent = '✂️ Paquet ouvert';
+    if (placeholder) placeholder.style.display = 'none';
     scene.classList.add('show');
     activeBooster.phase = 'ready_flip';
     setTimeout(() => flipBoosterCardIfReady(), animsEnabled ? 340 : 40);
   }, delay);
+}
+
+function equipBoosterCardAvatar() {
+  if (!activeBooster || !activeBooster.card || typeof equipAvatarCard !== 'function') return;
+  equipAvatarCard(activeBooster.card.id);
 }
 
 function flipBoosterCardIfReady() {
@@ -2000,8 +2017,10 @@ function flipBoosterCardIfReady() {
   const cs = getCampState();
   const rem = getCardsCatalog().filter(c => c.type === 'COSMÉTIQUE' && (!cs.cards[c.id] || !cs.cards[c.id].shiny)).length;
   const canAnother = state && state.coins >= 80 && rem > 0;
+  const canEquip = typeof equipAvatarCard === 'function';
   document.getElementById('booster-actions').innerHTML = `
-    <button class="btn-primary" style="width:auto;padding:8px 18px;margin:0;" onclick="closeBoosterModal()">✅ Ranger dans ma collection</button>
+    ${canEquip ? `<button class="btn-sec" style="border-color:#38bdf8;color:#7dd3fc;padding:8px 13px;font-weight:700;" onclick="equipBoosterCardAvatar()">🎖️ Équiper comme avatar</button>` : ''}
+    <button class="btn-primary" style="width:auto;padding:8px 16px;margin:0;" onclick="closeBoosterModal()">✅ Ranger dans ma collection</button>
     ${canAnother ? `<button class="btn-sec" style="border-color:#facc15;color:#fde68a;padding:8px 12px;" onclick="closeBoosterModal();buyShopItem('booster');">✨ Ouvrir un autre (80 cr)</button>` : ''}
   `;
 }
